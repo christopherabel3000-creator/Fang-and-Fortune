@@ -1,6 +1,6 @@
 # Milestone 1: The World
 
-**Status:** Draft. One question still open (the stables, section 7). Not to be built until Christopher approves it.
+**Status:** Approved by Christopher, Dec 15 2026.
 
 ## 1. What this milestone delivers
 
@@ -108,9 +108,7 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 - Or buy your own: a canoe for rivers and lakes (3 gold) or a sloop that can also go along the coast (20 gold). Owned boats get used for fishing in Milestone 3.
 
 **Your horse** only comes with you when you ride it, or when it pulls a carriage you own. Otherwise it waits in your stable.
-- **OPEN QUESTION:** where are stables? Claude suggests both of these:
-  - Town stables in every town, for a small daily fee
-  - A free hitching post at your home plot from the start, which can be upgraded to a real stable in Milestone 7
+- **Stables:** every town has a stable that keeps your horse for a small daily fee. Your home plot starts with a free hitching post, which can be upgraded to your own stable in Milestone 7.
 
 **Travel times:**
 
