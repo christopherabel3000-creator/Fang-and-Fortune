@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fang and Fortune</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="alert" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+<main id="app">
+  <section id="title-screen">
+    <h1 tabindex="-1">Fang and Fortune</h1>
+    <p>A frontier of fang, fur and fortune.</p>
+    <h2>Characters</h2>
+    <ul id="slots" class="plain"></ul>
+  </section>
+
+  <section id="create-screen" hidden>
+    <h1 tabindex="-1">New character</h1>
+    <form id="create-form">
+      <p><label for="char-name">Your name</label><br>
+        <input id="char-name" type="text" maxlength="24" autocomplete="off" required></p>
+      <fieldset>
+        <legend>Background</legend>
+        <div id="backgrounds"></div>
+      </fieldset>
+      <p id="skip-wrap" hidden><label><input type="checkbox" id="skip-tutorial"> Skip the tutorial</label></p>
+      <p><button type="submit">Begin</button> <button type="button" id="create-cancel">Back</button></p>
+    </form>
+  </section>
+
+  <div id="game-screen" hidden>
+    <div id="game-main">
+      <section aria-labelledby="h-status"><h2 id="h-status">Status</h2><p id="status"></p></section>
+      <section id="guide" aria-labelledby="h-guide" hidden><h2 id="h-guide">Brannoc</h2><p id="guide-text"></p><div id="guide-buttons"></div></section>
+      <section aria-labelledby="h-loc"><h2 id="h-loc" tabindex="-1"></h2><p id="loc-desc"></p><p id="loc-extra"></p></section>
+      <section aria-labelledby="h-here"><h2 id="h-here">Here</h2><ul id="here" class="plain"></ul></section>
+      <section aria-labelledby="h-exits"><h2 id="h-exits">Ways out</h2><ul id="exits" class="plain"></ul></section>
+      <section aria-labelledby="h-menus"><h2 id="h-menus">Menus</h2>
+        <ul class="plain menu-row">
+          <li><button data-act="menu:inventory">Inventory</button></li>
+          <li><button data-act="menu:crafting">Crafting</button></li>
+          <li><button data-act="menu:map">Map</button></li>
+          <li><button data-act="menu:character">Character</button></li>
+          <li><button data-act="menu:settings">Settings</button></li>
+        </ul>
+      </section>
+      <section aria-labelledby="h-msgs"><h2 id="h-msgs">Messages</h2><ul id="msgs"></ul><p><button data-act="menu:log">Full message log</button></p></section>
+    </div>
+    <section id="panel" aria-labelledby="panel-title" hidden>
+      <h2 id="panel-title" tabindex="-1"></h2>
+      <div id="panel-body"></div>
+      <p><button data-act="close">Close</button></p>
+    </section>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
