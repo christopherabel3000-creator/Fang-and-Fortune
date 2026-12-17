@@ -331,6 +331,13 @@ const itemList = (bag, actFn) => {
   return `<ul class="plain">${keys.map(k => li(`${esc(ITEMS[k].name)}${bag[k] > 1 ? `, ${bag[k]}` : ''}. ${esc(ITEMS[k].desc)} ${actFn ? actFn(k) : ''}`)).join('')}</ul>`;
 };
 
+function lessonButtons(id) {
+  const name = SKILLS[id].name.toLowerCase(), one = G.lessonCost(st, id, 1), five = G.lessonCost(st, id, 5);
+  if (st.silver < one.cost) return ` The next ${name} lesson costs ${moneyText(one.cost)}.`;
+  return ' ' + btn(`lesson:${id}:1`, `Buy a ${name} lesson for ${moneyText(one.cost)}`) +
+    (five.lessons > 1 && st.silver >= five.cost ? ' ' + btn(`lesson:${id}:5`, `Buy ${five.lessons} ${name} lessons for ${moneyText(five.cost)}`) : '');
+}
+
 const PANELS = {
   inventory: () => `<p>Money: ${moneyText(st.silver)}.</p><h3>Your pack, ${G.carried(st)} of ${PACK_ROOM} items</h3>${itemList(st.pack)}
     <h3>Parcels to deliver</h3>${st.jobs.length ? `<ul class="plain">${st.jobs.map(j => li(`For ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}, pays ${j.pay} silver. ${btn(`dropjob:${j.id}`, `Give up the job for ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>None.</p>'}`,
@@ -341,12 +348,12 @@ const PANELS = {
       li(`Take a parcel to ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}. Pays ${j.pay} silver and ${j.xp} experience. ${btn(`job:${j.id}`, `Take the job to ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>No jobs left today.</p>');
   },
 
-  train: () => `<p>You have ${st.practices} practice${st.practices === 1 ? '' : 's'}. Each one adds 2 points to a skill.</p>` + TRAINERS[panelArg].map(id => {
+  train: () => `<p>You have ${st.practices} practice${st.practices === 1 ? '' : 's'}. You have ${moneyText(st.silver)}. A practice or a bought lesson adds 2 points to a skill.</p>` + TRAINERS[panelArg].map(id => {
     const s = SKILLS[id], have = G.skill(st, id);
     if (s.from > BUILT) return `<h3>${s.name}</h3><p>Can be trained once ${ARRIVES[s.from]} arrives.</p>`;
     const most = Math.min(5, st.practices, Math.ceil((MAX_SKILL - have) / 2));
-    return `<h3>${s.name}, ${have} of 100</h3><p>${s.desc}</p><p>${have >= MAX_SKILL ? 'You\'ve mastered this.' : !st.practices ? 'You have no practices to spend.' :
-      btn(`learn:${id}:1`, `Spend 1 practice on ${s.name.toLowerCase()}`) + (most > 1 ? ' ' + btn(`learn:${id}:5`, `Spend ${most} practices on ${s.name.toLowerCase()}`) : '')}</p>`;
+    return `<h3>${s.name}, ${have} of 100</h3><p>${s.desc}</p><p>${have >= MAX_SKILL ? 'You\'ve mastered this.' : (!st.practices ? '' :
+      btn(`learn:${id}:1`, `Spend 1 practice on ${s.name.toLowerCase()}`) + (most > 1 ? ' ' + btn(`learn:${id}:5`, `Spend ${most} practices on ${s.name.toLowerCase()}`) : '')) + lessonButtons(id)}</p>`;
   }).join(''),
 
   carriage: () => `<h3>In your carriage, ${CARRIAGE_ROOM - G.carriageRoom(st)} of ${CARRIAGE_ROOM} items</h3>${itemList(st.carriageBag, k => btn(`unload:${k}`, `Take out ${ITEMS[k].name.toLowerCase()}`))}
@@ -381,7 +388,7 @@ const PANELS = {
     return `<p>${esc(st.name)}, ${st.gender ? `${st.gender}, ` : ''}${bg.name.toLowerCase()}. ${esc(bg.blurb)}</p>${gender}
       <p>Level ${st.level}. ${st.level < MAX_LEVEL ? `${st.xp} of ${xpToNext(st.level)} experience to the next level.` : 'You have reached the highest level.'} Health ${Math.ceil(st.health)} of ${G.healthMax(st)}.${st.restedMs > 0 ? ' You\'re well rested, and gain 25% more experience.' : ''}</p>
       <p>Money: ${moneyText(st.silver)}. Home: ${st.home.plot ? esc(PLACES[st.home.plot].name) : 'none yet'}.</p>
-      <h3>Skills</h3><p>You have ${st.practices} practice${st.practices === 1 ? '' : 's'}. Spend them with trainers in towns.</p>
+      <h3>Skills</h3><p>You have ${st.practices} practice${st.practices === 1 ? '' : 's'}. Spend them with trainers in towns, who also sell extra lessons.</p>
       <ul>${Object.entries(SKILLS).filter(([, s]) => s.from <= BUILT).map(([id, s]) => li(`${s.name}: ${G.skill(st, id)} of 100. ${s.desc}`)).join('')}</ul>
       <h3>Skills still to come</h3><ul>${Object.entries(ARRIVES).map(([m, word]) => {
         const l = Object.entries({ ...SKILLS, ...TRADES }).filter(([, s]) => s.from === +m && s.from > BUILT);
@@ -521,6 +528,7 @@ function act(a, el) {
       break;
     case 'train': return openPanel('train', a, x);
     case 'learn': { const n = G.train(st, panelArg, x, +y); if (n) { sfx('craft'); G.say(st, `Your ${SKILLS[x].name.toLowerCase()} is now ${G.skill(st, x)}. You have ${st.practices} practice${st.practices === 1 ? '' : 's'} left.`); } break; }
+    case 'lesson': { const paid = G.buyLessons(st, panelArg, x, +y); if (paid) { sfx('coin'); G.say(st, `You pay ${moneyText(paid)}. Your ${SKILLS[x].name.toLowerCase()} is now ${G.skill(st, x)}.`); } break; }
     case 'camp': { const ms = G.makeCamp(st); if (ms) G.say(st, `You start making camp. It takes about ${realText(ms)}.`); break; }
     case 'restcamp': { const n = G.restCamp(st); if (n) { G.say(st, `You rest at your camp and recover ${n} health.`); G.useSkill(st, 'campcraft'); } break; }
     case 'aid': { const n = G.firstAid(st); if (n) { G.say(st, `You treat your wounds and recover ${n} health.`); G.useSkill(st, 'first_aid'); } break; }

@@ -46,7 +46,9 @@ export const START_PRACTICES = 10;
 export const POINTS_PER_PRACTICE = 2;
 export const HEAD_START = 20;
 export const xpToNext = (level) => 100 + 20 * (level - 1);
-export const practicesFor = (level) => level <= 20 ? 5 : level <= 40 ? 8 : level <= 60 ? 11 : level <= 80 ? 14 : 17;
+export const PRACTICES_PER_LEVEL = 5;
+// What a trainer charges, in silver, for one extra lesson at a given skill score.
+export const lessonPrice = (score) => score < 25 ? 50 : score < 50 ? 100 : score < 75 ? 200 : 300;
 export const maxHealth = (level) => 100 + 5 * (level - 1);
 
 // Experience.

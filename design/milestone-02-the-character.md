@@ -27,11 +27,11 @@
 
 ## 3. Practices and skills
 
-- You start with 10 practices. Each new level gives 5 up to level 20, 8 up to level 40, 11 up to level 60, 14 up to level 80, and 17 up to level 100. Re-earning a lost level gives none.
+- You start with 10 practices. Each new level gives 5. Re-earning a lost level gives none.
 - Skills run from 0 to 100. One practice adds 2 points.
 - Using a skill also raises it a little now and then.
 - Skills from your background start at 20.
-- By level 100 a character has enough practices to master all 17 skills, plus the four trades a character can learn. The order you learn them in is the choice.
+- Practices alone cover a little under half of the 17 skills and four trades a character can learn. The rest comes from lessons bought with coin (section 4) and from using skills, so a character who spends enough can master everything by level 100.
 
 **Skills that work in this milestone:**
 
@@ -47,7 +47,15 @@ Angling, netting and ice fishing work once Milestone 3 is built. All other skill
 
 ## 4. Trainers
 
-Practices are spent with trainers in towns. Lessons are free. Each town teaches different skills. The list of who teaches what is in section 10.
+Practices are spent with trainers in towns, at no charge. Trainers also sell extra lessons for coin, as many as you can afford. A bought lesson adds 2 points, the same as a practice, and its price depends on how good you already are:
+
+- **Skill below 25:** 50 silver
+- **25 to 49:** 1 gold
+- **50 to 74:** 2 gold
+- **75 and up:** 3 gold
+
+Haggling doesn't lower these prices.
+ Each town teaches different skills. The list of who teaches what is in section 10.
 
 ## 5. Notice board jobs
 
