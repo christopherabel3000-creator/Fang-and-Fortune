@@ -97,11 +97,11 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 
 **On foot:** the base speed. You can go anywhere except across water.
 
-**Horse:** buy only, never rented. Costs 6 gold. Three times the walking speed on trails and roads, the same as the coach.
+**Horse:** buy only, never rented. Costs 6 gold. Four times the walking speed on trails and roads, which is faster than the coach.
 
 **Carriage:** roads only.
 - Rent a seat on the public coach, which runs fixed routes between towns. You pay a fare by distance (2 to 6 silver). The coach is three times as fast as walking, and one leaves every 3 real minutes.
-- Or buy your own carriage with its horses for 15 gold, and drive any road whenever you like, at the same speed as a horse, with extra storage space.
+- Or buy your own carriage with its horses for 15 gold, and drive any road whenever you like, at the same speed as the public coach, with extra storage space.
 
 **Boat:** water only.
 - Rent passage on a riverboat or a coastal boat between ports, for a fare (3 to 5 silver). It is three times as fast as walking between the same ports, and one leaves every 3 real minutes. Your own boat takes the same time between ports.

@@ -2,7 +2,7 @@
 // actions can be sent to a shared world.
 import { PLACES, ROUTES, TOWNS, COACH_ROUTES, PASSAGE_ROUTES } from './data/world.js';
 import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKUP, SELL_RATE, RECIPES, VEHICLES,
-  STABLE_FEE_PER_DAY, MOVE_HOME_FEE, DEPARTURE_EVERY, RIDING_SPEED } from './data/items.js';
+  STABLE_FEE_PER_DAY, MOVE_HOME_FEE, DEPARTURE_EVERY, HORSE_SPEED, CARRIAGE_SPEED } from './data/items.js';
 import { now, gameMinutes, gameMinToMs, EPOCH, DAY_MIN } from './time.js';
 import { weatherAt, SLOWING, NO_SAILING } from './weather.js';
 
@@ -113,9 +113,9 @@ export function exits(st) {
       e.eff = r.min;
     } else if (carriage) {
       if (r.kind === 'trail') { e.ok = false; e.reason = 'Your carriage can\'t take a trail. Leave it at a stable or your hitching post first.'; }
-      e.mode = 'carriage'; e.eff = r.min / RIDING_SPEED * slow;
+      e.mode = 'carriage'; e.eff = r.min / CARRIAGE_SPEED * slow;
     } else if (horse) {
-      e.mode = 'horse'; e.eff = r.min / RIDING_SPEED * slow;
+      e.mode = 'horse'; e.eff = r.min / HORSE_SPEED * slow;
     } else {
       e.eff = r.min * slow;
     }
