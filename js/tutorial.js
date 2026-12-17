@@ -14,7 +14,7 @@ export const STEPS = [
   { check: st => !!st.home.plot,
     text: "\"Next, land. Elias Penn at the land office has three plots near town. Pick the one that suits you. You can always move later, for a fee.\"" },
   { next: 'Continue',
-    text: "\"A word about getting around. Walk where you like. A horse doubles your pace, if you can afford one. Wynn at the stables sells them, and keeps them for a small fee each day. Nobody rents horses out here. " +
+    text: "\"A word about getting around. Walk where you like. A horse triples your pace, if you can afford one. Wynn at the stables sells them, and keeps them for a small fee each day. Nobody rents horses out here. " +
       "The coach runs the roads between towns, and boats carry passengers along the river from my docks. When you've got the coin, you can buy your own carriage, canoe or sloop. " +
       "Your horse only goes where you ride it, or when it's pulling your own carriage. The rest of the time it waits in a stable.\"" },
   { check: st => st.home.tent,
@@ -34,7 +34,7 @@ export const LINES = {
   hester: ["\"Canvas, rope, poles. Everything a settler needs, and fair prices.\"", "\"Pay up front. I don't run a tab for newcomers.\""],
   elias: ["\"Every claim in Greenvale goes through this ledger.\"", "\"Plots in other towns go through their own land agents.\""],
   garrick: ["\"Pull up a stool. The hearth's warm and the cider's cold.\"", "\"You hear all sorts by this fire.\""],
-  wynn: ["\"A good horse'll double your pace on any road.\"", "\"One silver a day keeps a horse fed and stabled.\""],
+  wynn: ["\"A good horse'll triple your pace on any road.\"", "\"One silver a day keeps a horse fed and stabled.\""],
   sela: ["\"A canoe for the river and lakes. A sloop if you mean to brave the coast.\""],
   tilda: ["\"Millbrook's quiet, and we like it that way.\""],
   jory: ["\"Furs, traps, snowshoes. And claims, if you're mad enough to live out here.\""],

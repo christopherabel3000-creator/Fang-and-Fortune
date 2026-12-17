@@ -54,4 +54,5 @@ export const VEHICLES = {
 
 export const STABLE_FEE_PER_DAY = 1;   // silver per game day in a town stable
 export const MOVE_HOME_FEE = 50;       // silver to move your home to another town
+export const RIDING_SPEED = 3;          // a horse or your own carriage, compared with walking
 export const DEPARTURE_EVERY = 36;      // game minutes between coaches, and between boats (3 real minutes)
