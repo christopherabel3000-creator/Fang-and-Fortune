@@ -1,6 +1,6 @@
 # Milestone 2: The Character
 
-**Status:** Draft. Christopher approved the main decisions on Dec 16 2026. The points in "Still open" at the end need his answer before this is approved and building starts.
+**Status:** Approved by Christopher, Dec 16 2026.
 
 ## 1. What this milestone delivers
 
@@ -27,11 +27,11 @@
 
 ## 3. Practices and skills
 
-- You start with 10 practices and get 5 for each new level. Re-earning a lost level gives none.
+- You start with 10 practices. Each new level gives 5 up to level 20, 8 up to level 40, 11 up to level 60, 14 up to level 80, and 17 up to level 100. Re-earning a lost level gives none.
 - Skills run from 0 to 100. One practice adds 2 points.
 - Using a skill also raises it a little now and then.
 - Skills from your background start at 20.
-- By level 100 a character can master about 10 of the 24 skills and trades.
+- By level 100 a character has enough practices to master all 17 skills, plus the four trades a character can learn. The order you learn them in is the choice.
 
 **Skills that work in this milestone:**
 
@@ -47,7 +47,7 @@ Angling, netting and ice fishing work once Milestone 3 is built. All other skill
 
 ## 4. Trainers
 
-Practices are spent with trainers in towns. Lessons are free. Each town teaches different skills. The list of who teaches what is in "Still open".
+Practices are spent with trainers in towns. Lessons are free. Each town teaches different skills. The list of who teaches what is in section 10.
 
 ## 5. Notice board jobs
 
@@ -85,9 +85,7 @@ Practices are spent with trainers in towns. Lessons are free. Each town teaches 
 - **Character** adds experience, practices, and every skill with its score.
 - **Here** adds trainers and the notice board in each town, and a camp option in the wild.
 
-## 10. Still open
-
-Each of these has a proposal.
+## 10. Further details
 
 1. **Coins when you die.** The silver you carry drops with your pack, and your lockbox can now store silver.
 2. **Your horse, carriage and boat when you die.** They find their way back to the nearest stable or dock. Anything stored in the carriage stays safe in it.

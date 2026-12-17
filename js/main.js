@@ -5,6 +5,7 @@ import { calendar, dateText, durationText, realText, moneyText, gameMinToMs, now
 import { weatherAt, upcoming, msToNextPeriod, periodIndex, SLOWING } from './weather.js';
 import { startAudio, playScene, sfx, setAudioSettings } from './audio.js';
 import { STEPS, LINES } from './tutorial.js';
+import { SKILLS, TRADES, TRAINERS, ARRIVES, BUILT, MAX_LEVEL, MAX_SKILL, RESTED_MS, PACK_ROOM, CARRIAGE_ROOM, xpToNext } from './data/skills.js';
 import * as G from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +15,7 @@ const li = (html) => `<li>${html}</li>`;
 
 let st = null;          // the current character
 let panel = null;       // open menu name
+let panelArg = null;    // who you're training with
 let panelOpener = null;
 let settings = loadSettings();
 
@@ -54,7 +56,7 @@ function titleScreen() {
     if (!s) return li(`Slot ${n}: empty. ${btn(`new:${n}`, `New character in slot ${n}`)}`);
     const bg = BACKGROUNDS.find(b => b.id === s.background);
     const where = s.travel ? `traveling to ${PLACES[s.travel.to].name}` : PLACES[s.location].name;
-    return li(`Slot ${n}: ${esc(s.name)}, ${bg.name.toLowerCase()}, ${esc(where)}. ${btn(`play:${n}`, `Play as ${esc(s.name)}`)} ${btn(`del:${n}`, `Delete ${esc(s.name)}`)}`);
+    return li(`Slot ${n}: ${esc(s.name)}, level ${s.level} ${bg.name.toLowerCase()}, ${esc(where)}. ${btn(`play:${n}`, `Play as ${esc(s.name)}`)} ${btn(`del:${n}`, `Delete ${esc(s.name)}`)}`);
   });
   $('slots').innerHTML = rows.join('');
   $('title-screen').querySelector('h1').focus();
@@ -94,7 +96,19 @@ function enterGame(fresh) {
   panel = null;
   $('panel').hidden = true; $('game-main').hidden = false;
   const away = now() - st.lastSeen;
+  st.lastTick = now();   // time away doesn't count as time played
+  if (st.flags.wellRested) {
+    st.flags.wellRested = false;
+    st.restedMs = RESTED_MS;
+    if (!fresh) G.say(st, 'You slept at home and feel well rested. You gain 25% more experience for the next hour.', { silent: true });
+  }
   G.tick(st);
+  if (st.upgradeXp !== undefined) {
+    const xp = st.upgradeXp;
+    delete st.upgradeXp;
+    G.say(st, `Levels and skills have come to the Reach. You have ${st.practices} practices to spend with trainers in towns.`);
+    if (xp) G.gainXp(st, xp, 'For the places you\'ve already found:');
+  }
   st.justArrived = null;
   if (!fresh && away > gameMinToMs(60)) G.say(st, `Welcome back, ${st.name}. ${durationText(away / gameMinToMs(1))} have passed in the Reach.`, { silent: true });
   noteWeather(true);
@@ -123,10 +137,17 @@ function noteWeather(quiet) {
     st.weatherSeen[region] = { w, idx };
   }
   const next = upcoming(region);
-  if (SLOWING.includes(next) && !SLOWING.includes(w) && msToNextPeriod() <= gameMinToMs(60) && st.flags.warned !== idx + 1) {
+  const warnAt = gameMinToMs(60 * (1 + 2 * G.skill(st, 'weather_sense') / 100));
+  if (SLOWING.includes(next) && !SLOWING.includes(w) && msToNextPeriod() <= warnAt && st.flags.warned !== idx + 1) {
     st.flags.warned = idx + 1;
-    if (!quiet) { G.say(st, `The sky darkens. A ${next} is coming, within the hour.`); sfx('warn'); }
+    if (!quiet) { G.say(st, `The sky darkens. A ${next} is coming, in about ${realText(msToNextPeriod())}.`); sfx('warn'); if (!G.sheltered(st)) G.useSkill(st, 'weather_sense'); }
   }
+}
+
+// Warns you as you set off if there's a storm where you're going.
+function tellStormAhead() {
+  const to = G.regionOf(st.travel.to), w = weatherAt(to);
+  if (to !== G.regionOf(st.travel.from) && SLOWING.includes(w)) { G.say(st, `A ${w} is blowing in ${REGIONS[to].name}.`); sfx('warn'); }
 }
 
 // ───────── Rendering ─────────
@@ -179,7 +200,7 @@ function draw() {
 function renderStatus() {
   const region = G.regionOf(st.travel ? st.travel.to : st.location);
   const w = weatherAt(region);
-  setText($('status'), `${dateText()}. ${REGIONS[region].name}: ${w}. ${moneyText(st.silver)}.`);
+  setText($('status'), `${dateText()}. ${REGIONS[region].name}: ${w}. Level ${st.level}. Health ${Math.ceil(st.health)} of ${G.healthMax(st)}. ${moneyText(st.silver)}.`);
 }
 
 // Brannoc's guidance stays on screen while a shop or menu is open, just under its heading.
@@ -230,7 +251,10 @@ function renderLocation() {
 function buildHere(here) {
   const p = PLACES[st.location];
   for (const who of p.people || []) here.push(li(btn(`talk:${who}`, `Talk to ${esc(PEOPLE[who].name)}, ${PEOPLE[who].role}`)));
-  const svcLabel = { store: p.town === 'blackwater' ? "Silk's store" : 'General store', landoffice: 'Land office', inn: 'Sit by the hearth',
+  for (const who of p.people || []) if (TRAINERS[who]) here.push(li(btn(`train:${who}`, `Train with ${esc(PEOPLE[who].name)}`)));
+  for (const j of G.jobsFor(st)) here.push(li(btn(`deliver:${j.id}`, `Deliver the parcel from ${esc(PLACES[j.from].name)}`)));
+  for (const _ of G.packsHere(st).slice(0, 1)) here.push(li(btn('pickup', 'Pick up the pack you dropped')));
+  const svcLabel = { board: 'Notice board', store: p.town === 'blackwater' ? "Silk's store" : 'General store', landoffice: 'Land office', inn: 'Sit by the hearth',
     stable: 'Stable', coach: 'Catch the coach', boatwright: 'Boatwright', passage: 'Book passage on a boat' };
   for (const s of p.services || []) here.push(li(btn(s === 'inn' ? 'hearth' : `svc:${s}`, svcLabel[s])));
   for (const k of ['canoe', 'sloop']) if (st.vehicles[k] && st.vehicles[k].at === st.location) here.push(li(`Your ${k} is tied up here.`));
@@ -247,6 +271,14 @@ function buildHere(here) {
       here.push(li(`This plot is ${st.home.plot === st.location ? 'yours' : `unclaimed. Claim it at the ${town ? town.name : ''} land office`}.`));
     }
   }
+  if (G.canCamp(st)) {
+    if (st.camping) here.push(li('You\'re making camp.'));
+    else if (st.camp) here.push(li('Your camp is set up here.'));
+    else here.push(li(btn('camp', 'Make camp')));
+  }
+  if (st.camp && G.hurt(st)) here.push(li(now() < st.campRestReady ? `You can rest here again in about ${countdown(st.campRestReady)}.` : btn('restcamp', 'Rest at your camp')));
+  if (G.hurt(st) && !(G.isHome(st) && st.home.tent)) here.push(li(now() < st.aidReady ? `You can treat your wounds again in about ${countdown(st.aidReady)}.` : btn('aid', 'Treat your wounds')));
+  if (G.carriageHere(st)) here.push(li(btn('menu:carriage', 'Open your carriage')));
   for (const k of ['horse', 'carriage']) if (G.withYou(st, k)) here.push(li(`Your ${k === 'horse' ? 'horse is' : 'carriage is'} with you.`));
   if (st.waiting) {
     const w = st.waiting;
@@ -261,8 +293,8 @@ function renderMessages() {
 }
 
 // ───────── Panels ─────────
-function openPanel(name, opener) {
-  panel = name; panelOpener = opener || null;
+function openPanel(name, opener, arg = null) {
+  panel = name; panelArg = arg; panelOpener = opener || null;
   if (name === 'inventory') st.flags.packOpened = true;
   if (name === 'settings') st.flags.settingsSeen = true;
   $('game-main').hidden = true; $('panel').hidden = false;
@@ -280,14 +312,14 @@ function closePanel() {
   (el || $('h-loc')).focus();
 }
 
-const TITLES = { inventory: 'Inventory', crafting: 'Crafting', map: 'Map', character: 'Character', settings: 'Settings', log: 'Message log',
+const TITLES = { board: 'Notice board', carriage: 'Your carriage', inventory: 'Inventory', crafting: 'Crafting', map: 'Map', character: 'Character', settings: 'Settings', log: 'Message log',
   store: 'General store', landoffice: 'Land office', stable: 'Stable', coach: 'The coach', boatwright: 'Boatwright', passage: 'Boat passage',
   lockbox: 'Your lockbox', hitch: 'Hitching post' };
 
 function renderPanel() { keepFocus(drawPanel); }
 
 function drawPanel() {
-  setText($('panel-title'), TITLES[panel] || panel);
+  setText($('panel-title'), panel === 'train' ? `Train with ${PEOPLE[panelArg].name}` : TITLES[panel] || panel);
   const f = PANELS[panel];
   setHTML($('panel-body'), f ? f() : '');
   bindSettings();
@@ -300,7 +332,25 @@ const itemList = (bag, actFn) => {
 };
 
 const PANELS = {
-  inventory: () => `<p>Money: ${moneyText(st.silver)}.</p><h3>Your pack</h3>${itemList(st.pack)}`,
+  inventory: () => `<p>Money: ${moneyText(st.silver)}.</p><h3>Your pack, ${G.carried(st)} of ${PACK_ROOM} items</h3>${itemList(st.pack)}
+    <h3>Parcels to deliver</h3>${st.jobs.length ? `<ul class="plain">${st.jobs.map(j => li(`For ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}, pays ${j.pay} silver. ${btn(`dropjob:${j.id}`, `Give up the job for ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>None.</p>'}`,
+
+  board: () => {
+    const jobs = G.jobsOnBoard(st);
+    return `<p>New jobs go up every game day. You're carrying ${G.carried(st)} of ${PACK_ROOM} items.</p>` + (jobs.length ? `<ul class="plain">${jobs.map(j =>
+      li(`Take a parcel to ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}. Pays ${j.pay} silver and ${j.xp} experience. ${btn(`job:${j.id}`, `Take the job to ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>No jobs left today.</p>');
+  },
+
+  train: () => `<p>You have ${st.practices} practice${st.practices === 1 ? '' : 's'}. Each one adds 2 points to a skill.</p>` + TRAINERS[panelArg].map(id => {
+    const s = SKILLS[id], have = G.skill(st, id);
+    if (s.from > BUILT) return `<h3>${s.name}</h3><p>Can be trained once ${ARRIVES[s.from]} arrives.</p>`;
+    const most = Math.min(5, st.practices, Math.ceil((MAX_SKILL - have) / 2));
+    return `<h3>${s.name}, ${have} of 100</h3><p>${s.desc}</p><p>${have >= MAX_SKILL ? 'You\'ve mastered this.' : !st.practices ? 'You have no practices to spend.' :
+      btn(`learn:${id}:1`, `Spend 1 practice on ${s.name.toLowerCase()}`) + (most > 1 ? ' ' + btn(`learn:${id}:5`, `Spend ${most} practices on ${s.name.toLowerCase()}`) : '')}</p>`;
+  }).join(''),
+
+  carriage: () => `<h3>In your carriage, ${CARRIAGE_ROOM - G.carriageRoom(st)} of ${CARRIAGE_ROOM} items</h3>${itemList(st.carriageBag, k => btn(`unload:${k}`, `Take out ${ITEMS[k].name.toLowerCase()}`))}
+    <h3>In your pack, ${G.carried(st)} of ${PACK_ROOM} items</h3>${itemList(Object.fromEntries(Object.entries(st.pack).filter(([k]) => k !== 'clothes' && k !== 'lockbox')), k => btn(`load:${k}`, `Put ${ITEMS[k].name.toLowerCase()} in the carriage`))}`,
 
   crafting: () => Object.entries(RECIPES).map(([id, r]) => {
     const needs = Object.entries(r.needs).map(([k, n]) => `${ITEMS[k].name.toLowerCase()} (${st.pack[k] || 0} of ${n})`).join(', ');
@@ -312,6 +362,7 @@ const PANELS = {
   map: () => {
     const known = G.knownPlaces(st);
     let html = `<p>You are ${st.travel ? `traveling to ${esc(PLACES[st.travel.to].name)}` : `at ${esc(PLACES[st.location].name)}`}. ${st.home.plot ? `Your home is ${esc(PLACES[st.home.plot].name)}.` : 'You have no home yet.'}</p>`;
+    for (const p of st.packs) html += `<p>You dropped a pack at ${esc(PLACES[p.place].name)}, ${esc(REGIONS[PLACES[p.place].region].name)}. It lasts about ${countdown(p.expires)} more.</p>`;
     for (const [rid, r] of Object.entries(REGIONS)) {
       const ids = Object.keys(PLACES).filter(id => PLACES[id].region === rid && known.has(id));
       html += `<h3>${esc(r.name)}, ${r.kind}. Weather: ${weatherAt(rid)}.</h3>`;
@@ -328,8 +379,14 @@ const PANELS = {
     }).join('');
     const gender = st.gender ? '' : `<p>Choose your character's gender: ${btn('gender:male', 'Male')} ${btn('gender:female', 'Female')}</p>`;
     return `<p>${esc(st.name)}, ${st.gender ? `${st.gender}, ` : ''}${bg.name.toLowerCase()}. ${esc(bg.blurb)}</p>${gender}
-      <p>Head start in ${bg.skills.join(' and ')}. Skills arrive in a later update.</p>
+      <p>Level ${st.level}. ${st.level < MAX_LEVEL ? `${st.xp} of ${xpToNext(st.level)} experience to the next level.` : 'You have reached the highest level.'} Health ${Math.ceil(st.health)} of ${G.healthMax(st)}.${st.restedMs > 0 ? ' You\'re well rested, and gain 25% more experience.' : ''}</p>
       <p>Money: ${moneyText(st.silver)}. Home: ${st.home.plot ? esc(PLACES[st.home.plot].name) : 'none yet'}.</p>
+      <h3>Skills</h3><p>You have ${st.practices} practice${st.practices === 1 ? '' : 's'}. Spend them with trainers in towns.</p>
+      <ul>${Object.entries(SKILLS).filter(([, s]) => s.from <= BUILT).map(([id, s]) => li(`${s.name}: ${G.skill(st, id)} of 100. ${s.desc}`)).join('')}</ul>
+      <h3>Skills still to come</h3><ul>${Object.entries(ARRIVES).map(([m, word]) => {
+        const l = Object.entries({ ...SKILLS, ...TRADES }).filter(([, s]) => s.from === +m && s.from > BUILT);
+        return l.length ? li(`With ${word}: ${l.map(([id, s]) => s.name.toLowerCase() + (G.skill(st, id) ? ` (you start at ${G.skill(st, id)})` : '')).join(', ')}.`) : '';
+      }).join('')}</ul>
       <h3>What you own</h3>${veh ? `<ul>${veh}</ul>` : '<p>No horse, carriage or boat yet.</p>'}`;
   },
 
@@ -337,16 +394,16 @@ const PANELS = {
     <p><label><input type="checkbox" id="set-sound" ${settings.soundOn ? 'checked' : ''}> Sound on</label></p>
     <p><label for="set-bg">Background volume</label><br><input type="range" id="set-bg" min="0" max="100" step="5" value="${Math.round(settings.bgVol * 100)}"></p>
     <p><label for="set-fx">Effects volume</label><br><input type="range" id="set-fx" min="0" max="100" step="5" value="${Math.round(settings.fxVol * 100)}"></p>
-    <h3>Leaving the world</h3><p>The game saves after everything you do. Leaving at home gives you a well-rested start next time.</p>
+    <h3>Leaving the world</h3><p>The game saves after everything you do. Leaving at home gives you a well-rested start next time, with 25% more experience for an hour.</p>
     <p>${btn('quit', 'Save and return to the title screen')}</p>`,
 
   log: () => `<ul>${st.log.slice().reverse().map(m => li(`${clockText(calendar(m.t))}: ${esc(m.text)}`)).join('')}</ul>`,
 
   store: () => {
     const buy = G.storeStock().map(k => li(`${esc(ITEMS[k].name)}, ${G.storePrice(st, k)} silver. ${esc(ITEMS[k].desc)} ${btn(`buy:${k}`, `Buy ${ITEMS[k].name.toLowerCase()}`)}`)).join('');
-    const sellable = Object.fromEntries(Object.entries(st.pack).filter(([k]) => !ITEMS[k].noSell && G.sellPrice(k) > 0));
+    const sellable = Object.fromEntries(Object.entries(st.pack).filter(([k]) => !ITEMS[k].noSell && G.sellPrice(st, k) > 0));
     return `<p>You have ${moneyText(st.silver)}.</p><h3>Buy</h3><ul class="plain">${buy}</ul><h3>Sell</h3>` +
-      itemList(sellable, k => btn(`sell:${k}`, `Sell ${ITEMS[k].name.toLowerCase()} for ${G.sellPrice(k)} silver`));
+      itemList(sellable, k => btn(`sell:${k}`, `Sell ${ITEMS[k].name.toLowerCase()} for ${G.sellPrice(st, k)} silver`));
   },
 
   landoffice: () => {
@@ -364,14 +421,17 @@ const PANELS = {
     const html = ['canoe', 'sloop'].map(k => {
       const info = VEHICLES[k], own = st.vehicles[k];
       const where = { canoe: 'rivers and lakes', sloop: 'rivers, lakes and the coast' }[k];
-      return li(own ? `Your ${k} is at ${esc(PLACES[own.at].name)}.` : `${info.name}, ${moneyText(info.price)}, for ${where}. ${btn(`buyveh:${k}`, `Buy a ${k}`)}`);
+      return li(own ? `Your ${k} is at ${esc(PLACES[own.at].name)}.` : `${info.name}, ${moneyText(G.vehiclePrice(st, k))}, for ${where}. ${btn(`buyveh:${k}`, `Buy a ${k}`)}`);
     }).join('');
     return `<p>You have ${moneyText(st.silver)}. New boats are tied up at the town dock.</p><ul class="plain">${html}</ul>`;
   },
   coach: () => ridePanel('coach'),
   passage: () => ridePanel('passage'),
 
-  lockbox: () => `<h3>In your lockbox</h3>${itemList(st.home.storage, k => btn(`retrieve:${k}`, `Take out ${ITEMS[k].name.toLowerCase()}`))}
+  lockbox: () => `<h3>Silver</h3><p>In the lockbox: ${moneyText(st.home.silver)}. On you: ${moneyText(st.silver)}.</p>
+    <p>${[[10, '10 silver'], [100, '1 gold'], [1e9, 'all your money']].filter(([n]) => n === 1e9 ? st.silver > 0 : st.silver >= n).map(([n, w]) => btn(`silver:${n}`, `Put in ${w}`)).join(' ')}
+    ${[[10, '10 silver'], [100, '1 gold'], [1e9, 'all the money']].filter(([n]) => n === 1e9 ? st.home.silver > 0 : st.home.silver >= n).map(([n, w]) => btn(`silver:${-n}`, `Take out ${w}`)).join(' ')}</p>
+    <h3>In your lockbox</h3>${itemList(st.home.storage, k => btn(`retrieve:${k}`, `Take out ${ITEMS[k].name.toLowerCase()}`))}
     <h3>In your pack</h3>${itemList(Object.fromEntries(Object.entries(st.pack).filter(([k]) => k !== 'clothes')), k => btn(`store:${k}`, `Put ${ITEMS[k].name.toLowerCase()} in the lockbox`))}`,
 };
 
@@ -379,7 +439,7 @@ function vehiclePanel(kinds, atHome) {
   let html = `<p>You have ${moneyText(st.silver)}.${atHome ? ' Keeping animals here is free.' : ' Keeping a horse or carriage here costs 1 silver a day, paid when you collect it.'}</p><ul class="plain">`;
   for (const k of kinds) {
     const info = VEHICLES[k], own = st.vehicles[k], name = k === 'horse' ? 'horse' : 'carriage';
-    if (!own) html += li(atHome ? `You don't own a ${name}.` : `${info.name}, ${moneyText(info.price)}. ${btn(`buyveh:${k}`, `Buy a ${name}`)}`);
+    if (!own) html += li(atHome ? `You don't own a ${name}.` : `${info.name}, ${moneyText(G.vehiclePrice(st, k))}. ${btn(`buyveh:${k}`, `Buy a ${name}`)}`);
     else if (own.at === 'with') html += li(`Your ${name} is with you. ${btn(`leave:${k}`, `Leave your ${name} here`)}`);
     else if (own.at === st.location) { const fee = G.stableFee(st, k); html += li(`Your ${name} is here.${fee ? ` You owe ${fee} silver.` : ''} ${btn(`take:${k}`, fee ? `Pay ${fee} silver and take your ${name}` : `Take your ${name}`)}`); }
     else html += li(`Your ${name} is at ${esc(PLACES[own.at].name)}.`);
@@ -413,7 +473,7 @@ function afterAction() {
 }
 
 function act(a, el) {
-  const [cmd, x, y] = a.split(':');
+  const [cmd, x, y] = a.split(':'), rest = a.slice(cmd.length + 1);
   if (cmd === 'new') return createScreen(+x);
   if (cmd === 'play') { st = G.loadSlot(+x); return enterGame(false); }
   if (cmd === 'del') {
@@ -430,7 +490,7 @@ function act(a, el) {
       else { const before = st.tutorial.step; advanceTutorial(); if (st.tutorial.step === before) G.say(st, `Brannoc: ${STEPS[st.tutorial.step].text}`); }
       break;
     case 'go':
-      if (G.startTravel(st, x)) { sfx('step'); G.say(st, `You set off for ${PLACES[x].name}.`, { silent: st.travel.end - st.travel.start < 3000 }); $('h-loc').focus(); }
+      if (G.startTravel(st, x)) { sfx('step'); G.say(st, `You set off for ${PLACES[x].name}.`, { silent: st.travel.end - st.travel.start < 3000 }); tellStormAhead(); $('h-loc').focus(); }
       else sfx('error');
       break;
     case 'why': { const e = G.exits(st).find(z => z.to === x); G.say(st, e ? e.reason : ''); sfx('error'); break; }
@@ -440,7 +500,7 @@ function act(a, el) {
     case 'hearth': G.say(st, `You sit by the hearth and listen. ${RUMORS[Math.floor(Math.random() * RUMORS.length)]}`); break;
     case 'svc': return openPanel(x, a);
     case 'buy': if (G.buy(st, x)) { sfx('coin'); G.say(st, `You buy ${ITEMS[x].name.toLowerCase()}.`); } break;
-    case 'sell': if (G.sell(st, x)) { sfx('coin'); G.say(st, `You sell ${ITEMS[x].name.toLowerCase()} for ${G.sellPrice(x)} silver.`); } break;
+    case 'sell': { const got = G.sellPrice(st, x); if (G.sell(st, x)) { sfx('coin'); G.say(st, `You sell ${ITEMS[x].name.toLowerCase()} for ${got} silver.`); } break; }
     case 'claim': if (G.claimPlot(st, x)) { sfx('coin'); G.say(st, `${PLACES[x].name} is now yours. Your home is there.`); } break;
     case 'buyveh': { const at = G.buyVehicle(st, x); if (at) { sfx('coin'); G.say(st, VEHICLES[x].water ? `Your new ${x} is tied up at ${PLACES[at].name}.` : `You buy a ${x === 'horse' ? 'horse' : 'carriage and team'}. It's in the stable here.`); } break; }
     case 'take': { const fee = G.takeVehicle(st, x); if (fee !== false) G.say(st, `You take your ${x}.${fee ? ` You pay ${fee} silver in stable fees.` : ''}`); break; }
@@ -456,7 +516,21 @@ function act(a, el) {
     case 'setdown': if (G.placeLockbox(st)) G.say(st, 'You set your lockbox down inside the tent.'); break;
     case 'store': if (G.store(st, x)) G.say(st, `You put ${ITEMS[x].name.toLowerCase()} in your lockbox.`); break;
     case 'retrieve': if (G.retrieve(st, x)) G.say(st, `You take ${ITEMS[x].name.toLowerCase()} out of your lockbox.`); break;
-    case 'rest': st.flags.rested = true; G.say(st, 'You rest in your tent for a while, listening to the world outside.'); break;
+    case 'rest':
+      if (G.restHome(st)) { st.flags.rested = true; G.say(st, 'You rest in your tent for a while, listening to the world outside. You\'re at full health and well rested.'); }
+      break;
+    case 'train': return openPanel('train', a, x);
+    case 'learn': { const n = G.train(st, panelArg, x, +y); if (n) { sfx('craft'); G.say(st, `Your ${SKILLS[x].name.toLowerCase()} is now ${G.skill(st, x)}. You have ${st.practices} practice${st.practices === 1 ? '' : 's'} left.`); } break; }
+    case 'camp': { const ms = G.makeCamp(st); if (ms) G.say(st, `You start making camp. It takes about ${realText(ms)}.`); break; }
+    case 'restcamp': { const n = G.restCamp(st); if (n) { G.say(st, `You rest at your camp and recover ${n} health.`); G.useSkill(st, 'campcraft'); } break; }
+    case 'aid': { const n = G.firstAid(st); if (n) { G.say(st, `You treat your wounds and recover ${n} health.`); G.useSkill(st, 'first_aid'); } break; }
+    case 'pickup': { const left = G.pickUp(st); G.say(st, left ? 'You take what you can carry. The rest is still here.' : 'You pick up your pack. You have everything back.'); break; }
+    case 'job': { const j = G.takeJob(st, rest); if (j) G.say(st, `You take the parcel for ${PLACES[j.to].name}.`); break; }
+    case 'deliver': if (G.deliver(st, rest)) sfx('coin'); break;
+    case 'dropjob': if (G.dropJob(st, rest)) G.say(st, 'You give up the job.'); break;
+    case 'load': if (G.load(st, x)) G.say(st, `You put ${ITEMS[x].name.toLowerCase()} in the carriage.`); break;
+    case 'unload': if (G.unload(st, x)) G.say(st, `You take ${ITEMS[x].name.toLowerCase()} out of the carriage.`); break;
+    case 'silver': { const n = G.storeSilver(st, +x); if (n) { sfx('coin'); G.say(st, `You ${+x > 0 ? 'put in' : 'take out'} ${moneyText(n)}.`); } break; }
     case 'quit': leaveWorld(); return;
   }
   afterAction();
@@ -503,6 +577,13 @@ let lastStatus = 0;
 setInterval(() => {
   if (!st) return;
   const ev = G.tick(st);
+  if (ev.includes('died')) {
+    sfx('warn');
+    panel = null; $('panel').hidden = true; $('game-main').hidden = false;
+    afterAction();
+    $('h-loc').focus();
+    return;
+  }
   if (ev.includes('arrived')) {
     sfx('arrive');
     G.say(st, `You arrive at ${PLACES[st.location].name}.`, { silent: true });
@@ -517,16 +598,14 @@ setInterval(() => {
     afterAction();
     return;
   }
-  if (ev.includes('departed')) { afterAction(); return; }
+  if (ev.includes('departed') || ev.includes('changed')) { afterAction(); return; }
   noteWeather(false);
   const t = now();
   if (t - lastStatus > 5000) {
     lastStatus = t;
     renderStatus();
-    if (st.travel || st.waiting || st.crafting) {
-      if (panel) { if (['coach', 'passage', 'crafting'].includes(panel)) renderPanel(); }
-      else render();
-    }
+    if (!panel) render();
+    else if (['coach', 'passage', 'crafting', 'map'].includes(panel)) renderPanel();
     updateSound();
     G.saveState(st);
   }

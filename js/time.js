@@ -61,7 +61,8 @@ export function durationText(min) {
 export function realText(ms) {
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s} second${s === 1 ? '' : 's'}`;
-  const m = Math.round(s / 60);
+  const m = Math.round(s / 60), h = Math.round(m / 60);
+  if (m >= 90) return `${h} hours`;
   return `${m} minute${m === 1 ? '' : 's'}`;
 }
 

@@ -25,7 +25,7 @@ const CLIMATE = {
                 W({ clear: 5, cloudy: 3, rain: 1, storm: 1 }), W({ clear: 4, cloudy: 4, rain: 1, snow: 1 })],
 };
 
-function hash(str) {
+export function hash(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;

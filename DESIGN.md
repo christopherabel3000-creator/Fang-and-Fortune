@@ -50,7 +50,7 @@ The game starts single-player and is designed to grow into one large shared worl
   - Survival: foraging, campcraft, navigation, weather sense
   - Social: haggling, persuasion
 - **Trades:** leatherworking, smithing, woodworking, tailoring, cooking, herbal alchemy and farming. Learned from trainers in town. The first trade is chosen when crafting arrives in Milestone 6; more unlock at levels 10, 25 and 50.
-- **Getting better by doing.** Practices are the main way to improve, and are spent with trainers in towns; using a skill also gives small gains.
+- **Getting better by doing.** Practices are the main way to improve, and are spent with trainers in towns; using a skill also gives small gains. By level 100 a character can master every skill, and every trade they have unlocked.
 - **No classes.** Skills and trades define your character.
 
 ## 5. Death

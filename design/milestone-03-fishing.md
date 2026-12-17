@@ -1,6 +1,6 @@
 # Milestone 3: Fishing
 
-**Status:** Draft. Christopher approved the main decisions on Dec 16 2026. The points in "Still open" at the end need his answer before this is approved and building starts.
+**Status:** Approved by Christopher, Dec 16 2026. Built after Milestone 2.
 
 ## 1. What this milestone delivers
 
@@ -21,7 +21,7 @@ Fishing contests come in Milestone 8, and cooking in Milestone 7.
 - **The White Reach:** Frostmere Lake, through the ice
 - **The Greyspine:** Silverfall
 - **The Stormcoast:** Gullhaven Harbor, Wrackport Docks, Wrecker's Cove, the Tidepools and Driftwood Plot. Seal Rocks needs your own sloop.
-- **The Brokenlands:** the Black Sink, a new place (see "Still open")
+- **The Brokenlands:** the Black Sink, a new place (see section 12)
 
 ## 3. The fish
 
@@ -91,9 +91,7 @@ After the tutorial, Brannoc offers an optional fishing lesson at Hearthford Dock
 
 Generated in code: a cast, a splash, a reel click, and a line creak that rises as the line tightens.
 
-## 12. Still open
-
-Each of these has a proposal.
+## 12. Further details
 
 1. **The Black Sink.** A trail leads there from Blackwater Gate, 15 game minutes on foot. Description: "A round sinkhole drops to water as black as ink, so still that it gives back no sky. Blackwater took its name from this place, and nobody in town will say how deep it goes."
 2. **Caught by a storm on open water.** Boats can't set out in a storm, but if one catches you out there you can still row for shore at half speed.
