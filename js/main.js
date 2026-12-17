@@ -65,6 +65,7 @@ function createScreen(n) {
   createSlot = n;
   show('create-screen');
   $('char-name').value = '';
+  for (const r of document.querySelectorAll('input[name=gender]')) r.checked = false;
   $('backgrounds').innerHTML = BACKGROUNDS.map((b, i) => {
     const items = Object.keys(b.items).map(k => ITEMS[k].name.toLowerCase()).join(', ');
     const gives = `Gives you: ${items}${b.silver ? `, and ${b.silver} extra silver` : ''}. Head start in ${b.skills.join(' and ')}.`;
@@ -80,7 +81,8 @@ $('create-form').addEventListener('submit', (e) => {
   const name = $('char-name').value.trim();
   if (!name) { announce('Please enter a name.'); $('char-name').focus(); return; }
   const bg = document.querySelector('input[name=bg]:checked').value;
-  st = G.newCharacter(createSlot, name, bg, $('skip-tutorial').checked);
+  const gender = document.querySelector('input[name=gender]:checked').value;
+  st = G.newCharacter(createSlot, name, gender, bg, $('skip-tutorial').checked);
   G.say(st, `You step off the riverboat onto the Hearthford docks.`, { silent: true });
   G.saveState(st);
   enterGame(true);
@@ -180,7 +182,14 @@ function renderStatus() {
   setText($('status'), `${dateText()}. ${REGIONS[region].name}: ${w}. ${moneyText(st.silver)}.`);
 }
 
+// Brannoc's guidance stays on screen while a shop or menu is open, just under its heading.
+function placeGuide() {
+  const guide = $('guide'), before = panel ? $('panel-body') : $('h-loc').parentElement;
+  if (guide.nextElementSibling !== before) before.before(guide);
+}
+
 function renderGuide() {
+  placeGuide();
   const on = !st.tutorial.done && st.tutorial.step < STEPS.length;
   $('guide').hidden = !on;
   if (!on) return;
@@ -317,7 +326,8 @@ const PANELS = {
       const at = st.vehicles[k].at;
       return li(`${VEHICLES[k].name}: ${at === 'with' ? 'with you' : `at ${esc(PLACES[at].name)}`}.`);
     }).join('');
-    return `<p>${esc(st.name)}, ${bg.name.toLowerCase()}. ${esc(bg.blurb)}</p>
+    const gender = st.gender ? '' : `<p>Choose your character's gender: ${btn('gender:male', 'Male')} ${btn('gender:female', 'Female')}</p>`;
+    return `<p>${esc(st.name)}, ${st.gender ? `${st.gender}, ` : ''}${bg.name.toLowerCase()}. ${esc(bg.blurb)}</p>${gender}
       <p>Head start in ${bg.skills.join(' and ')}. Skills arrive in a later update.</p>
       <p>Money: ${moneyText(st.silver)}. Home: ${st.home.plot ? esc(PLACES[st.home.plot].name) : 'none yet'}.</p>
       <h3>What you own</h3>${veh ? `<ul>${veh}</ul>` : '<p>No horse, carriage or boat yet.</p>'}`;
@@ -416,7 +426,7 @@ function act(a, el) {
     case 'close': return closePanel();
     case 'guide':
       st.tutorial.step++;
-      if (st.tutorial.step >= STEPS.length) { st.tutorial.done = true; G.markTutorialOnce(); G.say(st, 'Brannoc leaves you to it. The Reach is yours.'); $('h-loc').focus(); }
+      if (st.tutorial.step >= STEPS.length) { st.tutorial.done = true; G.markTutorialOnce(); G.say(st, 'Brannoc leaves you to it. The Reach is yours.'); $(panel ? 'panel-title' : 'h-loc').focus(); }
       else { const before = st.tutorial.step; advanceTutorial(); if (st.tutorial.step === before) G.say(st, `Brannoc: ${STEPS[st.tutorial.step].text}`); }
       break;
     case 'go':
@@ -425,6 +435,7 @@ function act(a, el) {
       break;
     case 'why': { const e = G.exits(st).find(z => z.to === x); G.say(st, e ? e.reason : ''); sfx('error'); break; }
     case 'turnback': if (G.turnBack(st)) G.say(st, `You turn back toward ${PLACES[st.travel.to].name}.`); break;
+    case 'gender': if (!st.gender && ['male', 'female'].includes(x)) { st.gender = x; G.say(st, `Your character is ${x}.`); } break;
     case 'talk': { const lines = LINES[x] || ['"..."']; G.say(st, `${PEOPLE[x].name}: ${lines[Math.floor(Math.random() * lines.length)]}`); break; }
     case 'hearth': G.say(st, `You sit by the hearth and listen. ${RUMORS[Math.floor(Math.random() * RUMORS.length)]}`); break;
     case 'svc': return openPanel(x, a);

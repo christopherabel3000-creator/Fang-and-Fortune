@@ -14,7 +14,11 @@ export function setAudioSettings(s) {
   fxBus.gain.setTargetAtTime(settings.fxVol, ctx.currentTime, 0.05);
 }
 
+// A sound problem must never stop a button from working.
 export function startAudio() {
+  try { openAudio(); } catch (e) { ctx = null; }
+}
+function openAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;

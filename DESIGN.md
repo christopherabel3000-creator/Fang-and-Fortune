@@ -62,7 +62,7 @@ The game starts single-player and is designed to grow into one large shared worl
 
 ## 6. Logging off
 
-- You cannot log off during a fight. Going home first is encouraged; logging off at home gives a well-rested experience boost next session.
+- You cannot log off during a fight. Going home first is encouraged; logging off at home gives a well-rested experience boost next session. Resting at home makes you well rested too, and heals you.
 - If you disconnect in the wild, your character simply disappears. If it happens mid-fight, the rest of the fight is simulated and you are told the result when you return.
 
 ## 7. Hunting and fighting

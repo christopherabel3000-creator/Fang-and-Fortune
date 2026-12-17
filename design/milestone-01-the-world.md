@@ -1,6 +1,6 @@
 # Milestone 1: The World
 
-**Status:** Approved by Christopher, Dec 15 2026.
+**Status:** Approved by Christopher, Dec 15 2026. Changed Dec 16 2026: longer walks outside towns, character gender, what resting is for, and tutorial text in menus.
 
 ## 1. What this milestone delivers
 
@@ -50,7 +50,7 @@ A world you can walk around in:
 
 ## 4. Making your character
 
-You choose your own name, then a background. Each background shows exactly what it gives you before you pick it:
+You choose your own name, your gender (male or female), then a background. Each background shows exactly what it gives you before you pick it:
 
 - **Trapper's child:** skinning knife and snare wire. Head start in tracking and field dressing.
 - **River fisher:** fishing rod and a tin of bait. Head start in angling.
@@ -77,7 +77,7 @@ You arrive in Hearthford by riverboat. Your guide is the dockmaster, **Brannoc "
 9. **Resting and settings:** rest in your tent, and learn that logging off at home is encouraged. Visit the settings briefly.
 10. **The world is yours:** the tutorial ends with a hint about where to go next.
 
-New characters after your first can skip the tutorial. Skipping still means buying and crafting the tent yourself. The tutorial never repeats an instruction you've already followed.
+New characters after your first can skip the tutorial. Skipping still means buying and crafting the tent yourself. The tutorial never repeats an instruction you've already followed. Brannoc's current instruction stays on screen everywhere, including inside shops and menus.
 
 ## 6. The clock, calendar and weather
 
@@ -114,8 +114,9 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 
 | Trip | Game time | Real time |
 |---|---|---|
-| Between two neighboring places on foot | 2 to 10 minutes | about 10 to 50 seconds |
-| Crossing a whole region on foot | about 2 game hours | about 10 real minutes |
+| Around a town, or between a town and its home plot, on foot | 1 to 6 minutes | about 5 to 30 seconds |
+| Between two neighboring places outside town on foot | 9 to 54 minutes | about 45 seconds to 4 and a half minutes |
+| Between neighboring towns on foot | 36 minutes to about 2 game hours | 3 to 10 and a half real minutes |
 | Coach or boat trip between towns | 1 to 3 game hours | 5 to 15 real minutes |
 
 While you travel:
@@ -139,7 +140,7 @@ Messages, like a storm warning or arriving somewhere, are announced once and kep
 ## 9. Your home plot
 
 - Your tent is your home, and your lockbox stores items safely.
-- Resting in your tent passes time.
+- Resting in your tent makes you well rested. This gives an experience bonus once experience exists in Milestone 2, and heals you once injuries exist.
 - Logging off at home gives the well-rested bonus once experience exists in Milestone 2.
 - Building the cabin and everything else comes in Milestone 7.
 

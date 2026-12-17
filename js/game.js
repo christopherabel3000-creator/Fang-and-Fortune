@@ -12,7 +12,10 @@ const ONCE_KEY = 'fangfortune_tutorial_once';
 
 // ───────── Saving ─────────
 export function loadSlot(n) {
-  try { const s = localStorage.getItem(SAVE_PREFIX + n); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_PREFIX + n));
+    return s && PLACES[s.location] && BACKGROUNDS.some(b => b.id === s.background) ? s : null;
+  } catch (e) { return null; }
 }
 export function saveState(st) {
   if (!st) return;
@@ -24,12 +27,12 @@ export function tutorialDoneOnce() { try { return localStorage.getItem(ONCE_KEY)
 export function markTutorialOnce() { try { localStorage.setItem(ONCE_KEY, '1'); } catch (e) {} }
 
 // ───────── New character ─────────
-export function newCharacter(slot, name, bgId, skipTutorial) {
+export function newCharacter(slot, name, gender, bgId, skipTutorial) {
   const bg = BACKGROUNDS.find(b => b.id === bgId);
   const pack = { ...START_ITEMS };
   for (const [k, v] of Object.entries(bg.items)) pack[k] = (pack[k] || 0) + v;
   return {
-    version: 1, slot, name, background: bg.id, headStart: bg.skills,
+    version: 1, slot, name, gender, background: bg.id, headStart: bg.skills,
     silver: START_SILVER + bg.silver, pack,
     location: 'hf_docks', visited: ['hf_docks'],
     home: { plot: null, tent: false, lockbox: false, storage: {} },
