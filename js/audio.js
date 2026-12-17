@@ -190,6 +190,17 @@ function burst(start, dur, freq, vol) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); n.stop(t + dur + 0.05);
 }
 
+// A creaking line, higher and louder the tighter it gets. strain: 0 to 100.
+export function creak(strain) {
+  if (!ctx || strain < 20) return;
+  const o = ctx.createOscillator(), f = filt('bandpass', 300 + strain * 12, 4), g = gain(0);
+  o.type = 'sawtooth'; o.connect(f); f.connect(g); g.connect(fxBus);
+  const t = ctx.currentTime + 0.3, hz = 60 + strain * 3;
+  o.frequency.setValueAtTime(hz, t); o.frequency.linearRampToValueAtTime(hz * 1.25, t + 0.35);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 + strain / 500, t + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.start(t); o.stop(t + 0.45);
+}
+
 export function sfx(name) {
   if (!ctx) return;
   switch (name) {
@@ -200,6 +211,12 @@ export function sfx(name) {
     case 'craft': tone(523, 0, 0.25, 0.15); tone(659, 0.12, 0.25, 0.15); tone(784, 0.24, 0.5, 0.15); break;
     case 'arrive': tone(392, 0, 0.3, 0.1); tone(523, 0.15, 0.4, 0.1); break;
     case 'warn': tone(330, 0, 0.3, 0.15, 'triangle'); tone(247, 0.3, 0.45, 0.15, 'triangle'); break;
+    case 'cast': burst(0, 0.35, 1800, 0.12); burst(0.5, 0.15, 700, 0.2); break;
+    case 'splash': burst(0, 0.35, 900, 0.35); burst(0.12, 0.4, 1600, 0.2); break;
+    case 'nibble': burst(0, 0.05, 900, 0.2); burst(0.15, 0.05, 900, 0.15); break;
+    case 'reel': for (let i = 0; i < 5; i++) burst(i * 0.06, 0.025, 2600, 0.22); break;
+    case 'line': burst(0, 0.3, 1400, 0.1); break;
+    case 'snap': burst(0, 0.06, 3000, 0.5); tone(180, 0.02, 0.15, 0.15, 'triangle'); break;
     case 'error': tone(200, 0, 0.18, 0.12, 'square'); break;
   }
 }

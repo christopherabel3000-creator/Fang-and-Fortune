@@ -3,9 +3,11 @@ import { PLACES, REGIONS, TOWNS, PEOPLE, WEATHER_LINES, RUMORS } from './data/wo
 import { ITEMS, BACKGROUNDS, RECIPES, VEHICLES, MOVE_HOME_FEE } from './data/items.js';
 import { calendar, dateText, durationText, realText, moneyText, gameMinToMs, now, clockText } from './time.js';
 import { weatherAt, upcoming, msToNextPeriod, periodIndex, SLOWING } from './weather.js';
-import { startAudio, playScene, sfx, setAudioSettings } from './audio.js';
+import { startAudio, playScene, sfx, creak, setAudioSettings } from './audio.js';
 import { STEPS, LINES } from './tutorial.js';
 import { SKILLS, TRADES, TRAINERS, ARRIVES, BUILT, MAX_LEVEL, MAX_SKILL, RESTED_MS, PACK_ROOM, CARRIAGE_ROOM, xpToNext } from './data/skills.js';
+import { FISH, SPOTS, LEGENDS, BAITS } from './data/fish.js';
+import * as W from './fishing.js';
 import * as G from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -113,7 +115,8 @@ function enterGame(fresh) {
   if (!fresh && away > gameMinToMs(60)) G.say(st, `Welcome back, ${st.name}. ${durationText(away / gameMinToMs(1))} have passed in the Reach.`, { silent: true });
   noteWeather(true);
   render();
-  if (!st.tutorial.done) $('h-guide').focus(); else $('h-loc').focus();
+  if (st.fishing) openPanel('fish', 'fish');
+  else if (!st.tutorial.done) $('h-guide').focus(); else $('h-loc').focus();
   G.saveState(st);
 }
 
@@ -258,9 +261,18 @@ function buildHere(here) {
     stable: 'Stable', coach: 'Catch the coach', boatwright: 'Boatwright', passage: 'Book passage on a boat' };
   for (const s of p.services || []) here.push(li(btn(s === 'inn' ? 'hearth' : `svc:${s}`, svcLabel[s])));
   for (const k of ['canoe', 'sloop']) if (st.vehicles[k] && st.vehicles[k].at === st.location) here.push(li(`Your ${k} is tied up here.`));
+  if (W.canLearn(st)) here.push(li(btn('lesson-fish', 'Take Brannoc\'s fishing lesson')));
+  if (W.spotHere(st)) {
+    here.push(li(btn('fish', W.frozen(st.location) ? 'Fish through the ice' : 'Fish here')));
+    const net = W.netHere(st);
+    if (net) here.push(li(`Your net is in the water. ${W.netWord(net)} ${btn('haulnet', 'Haul in your net')}`));
+    else if (W.canNet(st)) here.push(li(btn('setnet', 'Set your net')));
+  }
   if (p.plot) {
     if (G.isHome(st)) {
       if (st.home.tent) here.push(li('Your tent stands here.'));
+      const trophies = Object.keys(st.legends).filter(k => st.legends[k].kept).map(k => LEGENDS[k].name);
+      if (st.home.tent && trophies.length) here.push(li(`Trophies on show: ${trophies.join(', ')}.`));
       else here.push(li(btn('menu:crafting', 'Pitch your tent (opens Crafting)')));
       if (st.home.tent && !st.home.lockbox && G.has(st, 'lockbox')) here.push(li(btn('setdown', 'Set your lockbox down in the tent')));
       if (st.home.lockbox) here.push(li(btn('menu:lockbox', 'Open your lockbox')));
@@ -304,15 +316,17 @@ function openPanel(name, opener, arg = null) {
   afterAction();
 }
 function closePanel() {
+  if (panel === 'fish' && !W.stopFishing(st)) { announce(st.fishing.phase === 'fight' ? 'There\'s a fish on your line.' : 'Keep your catch or let it go first.'); return; }
   panel = null;
   $('panel').hidden = true; $('game-main').hidden = false;
   sfx('close');
+  G.saveState(st);
   render();
   const el = panelOpener && document.querySelector(`[data-act="${CSS.escape(panelOpener)}"]`);
   (el || $('h-loc')).focus();
 }
 
-const TITLES = { board: 'Notice board', carriage: 'Your carriage', inventory: 'Inventory', crafting: 'Crafting', map: 'Map', character: 'Character', settings: 'Settings', log: 'Message log',
+const TITLES = { fish: 'Fishing', journal: 'Fish journal', board: 'Notice board', carriage: 'Your carriage', inventory: 'Inventory', crafting: 'Crafting', map: 'Map', character: 'Character', settings: 'Settings', log: 'Message log',
   store: 'General store', landoffice: 'Land office', stable: 'Stable', coach: 'The coach', boatwright: 'Boatwright', passage: 'Boat passage',
   lockbox: 'Your lockbox', hitch: 'Hitching post' };
 
@@ -338,8 +352,65 @@ function lessonButtons(id) {
     (five.lessons > 1 && st.silver >= five.cost ? ' ' + btn(`lesson:${id}:5`, `Buy ${five.lessons} ${name} lessons for ${moneyText(five.cost)}`) : '');
 }
 
+const baitText = () => Object.keys(BAITS).filter(b => st.bait[b] > 0).map(b => `${st.bait[b]} ${BAITS[b][st.bait[b] === 1 ? 0 : 1]}`).join(', ') || 'None.';
+
+// What Brannoc says at each stage of his lesson.
+const LESSON = {
+  idle: '"Pick your bait and cast. Then you wait. Fishing\'s mostly waiting."',
+  wait: '"Let it sit. You\'ll feel it when something comes."',
+  nibble: '"Don\'t jerk at the first nibble. Wait until it pulls harder, then strike. Wait too long, and it\'ll have your bait."',
+  fight: '"Watch what the fish does. When it rests or circles, reel. When it runs or the line gets too tight, give it some. Keep the line from going slack, and don\'t let it snap."',
+  landed: '"Nicely done. Keep it or let it go, that\'s up to you."',
+};
+
+function fishPanel() {
+  const f = st.fishing;
+  if (!f) return '<p>You\'ve put your line away.</p>';
+  let html = `<p id="fish-line" tabindex="-1">${esc(f.text)}</p>`;
+  if (W.learning(st)) html += `<p>Brannoc: ${esc(LESSON[f.phase])}</p>`;
+  const row = (...b) => `<p>${b.join(' ')}</p>`;
+  if (f.phase === 'idle') {
+    const why = W.cantFish(st), baits = W.baitsHere(st);
+    if (why) return html + `<p>${why}</p>`;
+    html += baits.length ? row(...baits.map(([b, n]) => btn(`cast:${b}`, `Cast with a ${b === 'cavefish' ? 'blind cavefish' : b}, ${n} left`))) : '<p>You have no bait. General stores sell worms, minnows and lures.</p>';
+    html += `<p>You're using your ${ITEMS[W.rodOf(st)].name.toLowerCase()}.${G.room(st) ? '' : ' Your pack is full, so you\'d have to let your catch go.'}${W.thinHere(st) ? ` ${W.thinHere(st)}` : ''}</p>`;
+  }
+  if (f.phase === 'nibble') html += row(btn('strike', 'Strike'), btn('waitbite', 'Wait'));
+  if (f.phase === 'fight') html += row(btn('fight:reel', 'Reel in'), btn('fight:hold', 'Hold'), btn('fight:give', 'Give line')) + row(btn('cutline', 'Let the fish go'));
+  if (f.phase === 'landed') html += row(f.fish.legend ? btn('keep', 'Keep it as a trophy') : G.room(st) ? btn('keep', 'Keep it') : 'Your pack is full, so you can\'t keep it.', btn('release', 'Let it go'));
+  return html;
+}
+
+// After something happens on the line. A new stage moves focus to what happened; within a stage it's just spoken.
+function fishHappened(before) {
+  const f = st.fishing, moved = f.phase !== before || f.phase === 'idle';
+  if (f.phase === 'fight' && !moved) announce(f.text);
+  else if (f.phase === 'nibble' && !moved) announce(f.text);
+  else if (f.phase !== 'wait' && f.phase !== 'fight') G.say(st, f.text, { silent: true });
+  afterAction();
+  if (moved && panel === 'fish') $('fish-line').focus();
+}
+
 const PANELS = {
+  fish: fishPanel,
+
+  journal: () => {
+    const names = Object.keys(FISH), got = names.filter(id => st.journal[id]).length;
+    let html = `<p>You've caught ${got} of ${names.length} kinds of fish, and ${Object.keys(st.legends).length} of ${Object.keys(LEGENDS).length} legendary fish.</p>`;
+    for (const [rid, r] of Object.entries(REGIONS)) {
+      html += `<h3>${esc(r.name)}</h3><ul>` + names.filter(id => FISH[id].region === rid).map(id => {
+        const j = st.journal[id];
+        return li(j ? `${FISH[id].name}: ${j.n} caught. Heaviest ${W.weightText(j.best)}, at ${esc(PLACES[j.at].name)}.` : `${FISH[id].name}: undiscovered.`);
+      }).join('');
+      const k = Object.keys(LEGENDS).find(x => LEGENDS[x].region === rid), l = LEGENDS[k], c = st.legends[k];
+      html += li(c ? `${l.name}, ${W.weightText(l.lb)}: caught at ${esc(PLACES[l.place].name)}${c.kept === null ? '' : c.kept ? ', and kept as a trophy' : ', and released'}.` :
+        st.clues.includes(k) ? `${l.name}: you've heard this. "${esc(l.clue)}"` : 'A legendary fish: you haven\'t heard of it yet.') + '</ul>';
+    }
+    return html;
+  },
+
   inventory: () => `<p>Money: ${moneyText(st.silver)}.</p><h3>Your pack, ${G.carried(st)} of ${PACK_ROOM} items</h3>${itemList(st.pack)}
+    <h3>Bait</h3><p>${baitText()}</p>
     <h3>Parcels to deliver</h3>${st.jobs.length ? `<ul class="plain">${st.jobs.map(j => li(`For ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}, pays ${j.pay} silver. ${btn(`dropjob:${j.id}`, `Give up the job for ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>None.</p>'}`,
 
   board: () => {
@@ -410,6 +481,7 @@ const PANELS = {
     const buy = G.storeStock().map(k => li(`${esc(ITEMS[k].name)}, ${G.storePrice(st, k)} silver. ${esc(ITEMS[k].desc)} ${btn(`buy:${k}`, `Buy ${ITEMS[k].name.toLowerCase()}`)}`)).join('');
     const sellable = Object.fromEntries(Object.entries(st.pack).filter(([k]) => !ITEMS[k].noSell && G.sellPrice(st, k) > 0));
     return `<p>You have ${moneyText(st.silver)}.</p><h3>Buy</h3><ul class="plain">${buy}</ul><h3>Sell</h3>` +
+      (G.fishValue(st) ? `<p>${btn('sellfish', `Sell all your fish for ${moneyText(G.fishValue(st))}`)}</p>` : '') +
       itemList(sellable, k => btn(`sell:${k}`, `Sell ${ITEMS[k].name.toLowerCase()} for ${G.sellPrice(st, k)} silver`));
   },
 
@@ -504,7 +576,7 @@ function act(a, el) {
     case 'turnback': if (G.turnBack(st)) G.say(st, `You turn back toward ${PLACES[st.travel.to].name}.`); break;
     case 'gender': if (!st.gender && ['male', 'female'].includes(x)) { st.gender = x; G.say(st, `Your character is ${x}.`); } break;
     case 'talk': { const lines = LINES[x] || ['"..."']; G.say(st, `${PEOPLE[x].name}: ${lines[Math.floor(Math.random() * lines.length)]}`); break; }
-    case 'hearth': G.say(st, `You sit by the hearth and listen. ${RUMORS[Math.floor(Math.random() * RUMORS.length)]}`); break;
+    case 'hearth': G.say(st, `You sit by the hearth and listen. ${W.hearClue(st) || RUMORS[Math.floor(Math.random() * RUMORS.length)]}`); break;
     case 'svc': return openPanel(x, a);
     case 'buy': if (G.buy(st, x)) { sfx('coin'); G.say(st, `You buy ${ITEMS[x].name.toLowerCase()}.`); } break;
     case 'sell': { const got = G.sellPrice(st, x); if (G.sell(st, x)) { sfx('coin'); G.say(st, `You sell ${ITEMS[x].name.toLowerCase()} for ${got} silver.`); } break; }
@@ -529,6 +601,30 @@ function act(a, el) {
     case 'train': return openPanel('train', a, x);
     case 'learn': { const n = G.train(st, panelArg, x, +y); if (n) { sfx('craft'); G.say(st, `Your ${SKILLS[x].name.toLowerCase()} is now ${G.skill(st, x)}. You have ${st.practices} practice${st.practices === 1 ? '' : 's'} left.`); } break; }
     case 'lesson': { const paid = G.buyLessons(st, panelArg, x, +y); if (paid) { sfx('coin'); G.say(st, `You pay ${moneyText(paid)}. Your ${SKILLS[x].name.toLowerCase()} is now ${G.skill(st, x)}.`); } break; }
+    case 'fish': W.openFishing(st); return openPanel('fish', a);
+    case 'lesson-fish': {
+      const got = W.startLesson(st);
+      if (got) { G.say(st, `Brannoc waves you over to the edge of the pier and hands you ${got}.`); openPanel('fish', 'fish'); }
+      return;
+    }
+    case 'cast': case 'strike': case 'waitbite': case 'fight': case 'cutline': case 'keep': case 'release': {
+      if (!st.fishing) return;
+      const before = st.fishing.phase;
+      const done = cmd === 'cast' ? W.cast(st, x) : cmd === 'strike' ? W.strike(st) : cmd === 'waitbite' ? W.waitLonger(st) : cmd === 'fight' ? W.fight(st, x) :
+        cmd === 'cutline' ? W.cutLine(st) : cmd === 'keep' ? W.keepFish(st) : W.releaseFish(st);
+      if (!done) return;
+      const f = st.fishing;
+      if (cmd === 'cast') sfx('cast');
+      else if (f.phase === 'landed') sfx('splash');
+      else if (f.lost && f.text.startsWith('The line snaps')) sfx('snap');
+      else if (cmd === 'fight') sfx(x === 'reel' ? 'reel' : 'line');
+      else if (cmd === 'strike' && f.phase === 'fight') sfx('splash');
+      if (f.phase === 'fight') creak(f.strain);
+      return fishHappened(before);
+    }
+    case 'setnet': if (W.setNet(st)) { sfx('splash'); G.say(st, 'You set your net. It fills up over about an hour.'); } break;
+    case 'haulnet': { const text = W.haulNet(st); if (text) { sfx('splash'); G.say(st, text); } break; }
+    case 'sellfish': { const got = G.sellFish(st); if (got) { sfx('coin'); G.say(st, `You sell your fish for ${moneyText(got)}.`); } break; }
     case 'camp': { const ms = G.makeCamp(st); if (ms) G.say(st, `You start making camp. It takes about ${realText(ms)}.`); break; }
     case 'restcamp': { const n = G.restCamp(st); if (n) { G.say(st, `You rest at your camp and recover ${n} health.`); G.useSkill(st, 'campcraft'); } break; }
     case 'aid': { const n = G.firstAid(st); if (n) { G.say(st, `You treat your wounds and recover ${n} health.`); G.useSkill(st, 'first_aid'); } break; }
@@ -604,6 +700,11 @@ setInterval(() => {
     sfx('craft');
     G.say(st, 'Your tent is up. This plot is home now.');
     afterAction();
+    return;
+  }
+  if (ev.includes('bite')) {
+    if (st.fishing.phase === 'nibble') sfx('nibble');
+    fishHappened('wait');
     return;
   }
   if (ev.includes('departed') || ev.includes('changed')) { afterAction(); return; }

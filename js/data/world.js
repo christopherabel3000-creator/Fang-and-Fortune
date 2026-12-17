@@ -255,6 +255,8 @@ export const PLACES = {
     desc: "The walls of an old frontier fort lie broken and burned. Whoever held it last didn't hold it for long." },
   bl_broken_tower: { name: 'The Broken Tower', region: 'brokenlands', sound: 'badlands',
     desc: "A shattered tower of ancient carved stone rises from the badlands, far older than any fort. The same spirals as Greenvale's standing stone mark its walls." },
+  bl_black_sink: { name: 'The Black Sink', region: 'brokenlands', sound: 'badlands',
+    desc: "A round sinkhole drops to water as black as ink, so still that it gives back no sky. Blackwater took its name from this place, and nobody in town will say how deep it goes." },
   bl_smugglers_trail: { name: "The Smugglers' Trail", region: 'brokenlands', sound: 'badlands',
     desc: "A hidden trail winds east through the rocks toward the sea. Smugglers use it to move goods to the coast." },
 };
@@ -313,6 +315,7 @@ export const ROUTES = [
   ['bw_market', 'bw_inn', 1, 'street'], ['bl_burnt_farms', 'bl_dry_riverbed', 24, 'trail'], ['bl_dry_riverbed', 'bl_gulch', 21, 'trail'],
   ['bl_gulch', 'bl_outlaw_lookout', 18, 'trail'], ['bw_gate', 'bl_outlaw_lookout', 24, 'trail'], ['bw_market', 'bl_ruined_fort', 21, 'trail'],
   ['bl_ruined_fort', 'bl_broken_tower', 27, 'trail'], ['bl_gulch', 'bl_smugglers_trail', 24, 'trail'],
+  ['bw_gate', 'bl_black_sink', 15, 'trail'],
   // Waterways (your own boat)
   ['hf_docks', 'kingfisher_bend', 4, 'river'], ['kingfisher_bend', 'willow_ford', 4, 'river'],
   ['hf_docks', 'll_dock', 30, 'river'], ['ll_dock', 'rm_dock', 13, 'lake'], ['rm_dock', 'gh_harbor', 36, 'river'], ['gh_harbor', 'wp_docks', 15, 'coast'],

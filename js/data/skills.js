@@ -1,16 +1,16 @@
 // Skills, trainers, levels and practices.
 
 // "from" is the milestone in which a skill starts to work. Skills can't be trained before then.
-export const BUILT = 2;
+export const BUILT = 3;
 export const SKILLS = {
   haggling:       { name: 'Haggling', from: 2, desc: 'Better prices when you buy and sell.' },
   navigation:     { name: 'Navigation', from: 2, desc: 'Faster walking outside town.' },
   weather_sense:  { name: 'Weather sense', from: 2, desc: 'Earlier warning of storms.' },
   first_aid:      { name: 'First aid', from: 2, desc: 'Heal yourself away from home.' },
   campcraft:      { name: 'Campcraft', from: 2, desc: 'Make camp faster, and rest better there.' },
-  angling:        { name: 'Angling', from: 3 },
-  netting:        { name: 'Netting', from: 3 },
-  ice_fishing:    { name: 'Ice fishing', from: 3 },
+  angling:        { name: 'Angling', from: 3, desc: 'Hook more fish, win more fights, and draw better fish.' },
+  netting:        { name: 'Netting', from: 3, desc: 'Bigger catches in your nets.' },
+  ice_fishing:    { name: 'Ice fishing', from: 3, desc: 'Takes the place of angling when you fish through the ice.' },
   tracking:       { name: 'Tracking', from: 4 },
   stalking:       { name: 'Stalking', from: 4 },
   field_dressing: { name: 'Field dressing', from: 4 },

@@ -1,6 +1,6 @@
 # Milestone 3: Fishing
 
-**Status:** Approved by Christopher, Dec 16 2026. Built after Milestone 2.
+**Status:** Approved by Christopher, Dec 16 2026. Built Dec 16 2026.
 
 ## 1. What this milestone delivers
 

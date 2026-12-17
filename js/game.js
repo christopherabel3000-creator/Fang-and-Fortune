@@ -6,6 +6,7 @@ import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKU
 import { now, gameMinutes, gameMinToMs, EPOCH, DAY_MIN } from './time.js';
 import { weatherAt, SLOWING, NO_SAILING } from './weather.js';
 import { boardJobs, distances, nearest } from './jobs.js';
+import { fishTick } from './fishing.js';
 import { SKILLS, TRAINERS, BUILT, MAX_LEVEL, MAX_SKILL, START_PRACTICES, POINTS_PER_PRACTICE, HEAD_START, xpToNext, PRACTICES_PER_LEVEL, LESSON_PRICE,
   maxHealth, XP_TOWN_PLACE, XP_WILD_PLACE, XP_SKILL_USE, RESTED_BONUS, RESTED_MS, STORM_HARM, DEATH_XP_SHARE, DEATH_SAFE_BELOW,
   PACK_LASTS_MS, PACK_LASTS_LAWLESS_MS, PACK_ROOM, CARRIAGE_ROOM } from './data/skills.js';
@@ -40,22 +41,35 @@ function newProgress(headStart) {
     jobs: [], jobsTaken: [], packs: [], carriageBag: {},
   };
 }
-// Brings a character saved before Milestone 2 up to date.
+// Bait, nets, the fish journal, and how well stocked each fishing spot is.
+const newFishing = () => ({ bait: {}, nets: [], stock: {}, journal: {}, legends: {}, clues: [], fishing: null, lesson: false });
+
+// Brings characters saved before Milestones 2 and 3 up to date.
 function upgrade(s) {
-  if (s.version >= 2) return s;
-  Object.assign(s, newProgress(s.headStart || []), { version: 2 });
-  s.home.silver = 0;
-  s.upgradeXp = s.visited.slice(1).reduce((n, id) => n + placeXp(id), 0);
+  if (s.version < 2) {
+    Object.assign(s, newProgress(s.headStart || []), { version: 2 });
+    s.home.silver = 0;
+    s.upgradeXp = s.visited.slice(1).reduce((n, id) => n + placeXp(id), 0);
+  }
+  if (s.version < 3) {
+    Object.assign(s, newFishing(), { version: 3 });
+    for (const bag of [s.pack, s.home.storage, s.carriageBag, ...s.packs.map(p => p.items)]) {
+      if (bag.bait_tin) { addItem(s.bait, 'worm', 10 * bag.bait_tin); delete bag.bait_tin; }
+    }
+  }
   return s;
 }
 const placeXp = (id) => PLACES[id].town ? XP_TOWN_PLACE : XP_WILD_PLACE;
 
 export function newCharacter(slot, name, gender, bgId, skipTutorial) {
   const bg = BACKGROUNDS.find(b => b.id === bgId);
-  const pack = { ...START_ITEMS };
-  for (const [k, v] of Object.entries(bg.items)) pack[k] = (pack[k] || 0) + v;
+  const pack = { ...START_ITEMS }, fishing = newFishing();
+  for (const [k, v] of Object.entries(bg.items)) {
+    if (ITEMS[k].bait) addItem(fishing.bait, ITEMS[k].bait[0], ITEMS[k].bait[1] * v);
+    else addItem(pack, k, v);
+  }
   return {
-    version: 2, ...newProgress(bg.skills), slot, name, gender, background: bg.id, headStart: bg.skills,
+    version: 3, ...newProgress(bg.skills), ...fishing, slot, name, gender, background: bg.id, headStart: bg.skills,
     silver: START_SILVER + bg.silver, pack,
     location: 'hf_docks', visited: ['hf_docks'],
     home: { plot: null, tent: false, lockbox: false, storage: {}, silver: 0 },
@@ -204,6 +218,7 @@ export function tick(st) {
     useSkill(st, 'campcraft');
     ev.push('changed');
   }
+  if (fishTick(st, t)) ev.push('bite');
   // Only time spent playing counts here, so nothing hurts you while you're away.
   const dt = Math.max(0, Math.min(60000, t - (st.lastTick || t)));
   st.lastTick = t;
@@ -325,8 +340,10 @@ export const storeStock = () => STORE_STOCK;
 export function buy(st, item) {
   const p = storePrice(st, item);
   if (st.silver < p) { say(st, `That costs ${p} silver, and you don't have enough.`); return false; }
-  if (!room(st)) { say(st, FULL); return false; }
-  st.silver -= p; addItem(st.pack, item);
+  const bait = ITEMS[item].bait;
+  if (!bait && !room(st)) { say(st, FULL); return false; }
+  st.silver -= p;
+  if (bait) addItem(st.bait, bait[0], bait[1]); else addItem(st.pack, item);
   useSkill(st, 'haggling');
   return true;
 }
@@ -335,6 +352,17 @@ export function sell(st, item) {
   st.silver += sellPrice(st, item); addItem(st.pack, item, -1);
   useSkill(st, 'haggling');
   return true;
+}
+
+// Everything from the water in your pack, sold together.
+export const fishValue = (st) => Math.floor(Object.entries(st.pack).reduce((n, [k, q]) => n + (ITEMS[k].fish ? ITEMS[k].price * q : 0), 0) * SELL_RATE * (1 + 0.2 * skill(st, 'haggling') / 100));
+export function sellFish(st) {
+  const got = fishValue(st);
+  if (!got) return 0;
+  for (const k of Object.keys(st.pack)) if (ITEMS[k].fish) delete st.pack[k];
+  st.silver += got;
+  useSkill(st, 'haggling');
+  return got;
 }
 
 // ───────── Land and home ─────────
@@ -540,11 +568,11 @@ function die(st) {
   const items = { ...st.pack }, kept = {};
   for (const k of ['clothes', 'lockbox']) if (items[k]) { kept[k] = items[k]; delete items[k]; }
   const lawless = regionOf(where) === 'brokenlands';
-  if (count(items) || st.silver || st.jobs.length) {
-    st.packs.push({ place: where, items, silver: st.silver, jobs: st.jobs, expires: t + (lawless ? PACK_LASTS_LAWLESS_MS : PACK_LASTS_MS) });
+  const dropped = count(items) || st.silver || st.jobs.length || count(st.bait);
+  if (dropped) {
+    st.packs.push({ place: where, items, bait: st.bait, silver: st.silver, jobs: st.jobs, expires: t + (lawless ? PACK_LASTS_LAWLESS_MS : PACK_LASTS_MS) });
   }
-  const dropped = count(items) || st.silver || st.jobs.length;
-  st.pack = kept; st.silver = 0; st.jobs = [];
+  st.pack = kept; st.silver = 0; st.jobs = []; st.bait = {}; st.fishing = null;
 
   // Horse, carriage and boat find their own way back.
   const stables = Object.values(TOWNS).map(x => x.stable);
@@ -579,6 +607,8 @@ export function pickUp(st) {
   let left = false;
   for (const p of packsHere(st)) {
     st.silver += p.silver; p.silver = 0;
+    for (const [k, n] of Object.entries(p.bait || {})) addItem(st.bait, k, n);
+    p.bait = {};
     while (p.jobs.length && room(st)) st.jobs.push(p.jobs.shift());
     for (const k of Object.keys(p.items)) {
       const n = Math.min(p.items[k], room(st));
