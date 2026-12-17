@@ -29,13 +29,15 @@ function saveSettings() {
 setAudioSettings(settings);
 
 // ───────── Announcements ─────────
-let liveTimer;
+// Messages that come together are spoken together, in order, so none is lost.
+const pending = { live: [], alert: [] };
 function announce(text, opts = {}) {
-  if (opts.silent) return;
-  const el = opts.urgent ? $('alert') : $('live');
-  clearTimeout(liveTimer);
-  el.textContent = '';
-  liveTimer = setTimeout(() => { el.textContent = text; }, 60);
+  if (opts.silent || !text) return;
+  const id = opts.urgent ? 'alert' : 'live';
+  pending[id].push(text);
+  if (pending[id].length > 1) return;
+  $(id).textContent = '';
+  setTimeout(() => { $(id).textContent = pending[id].join(' '); pending[id] = []; }, 60);
 }
 G.setAnnouncer(announce);
 
@@ -131,25 +133,51 @@ function firstSentence(text) {
   return m ? m[0].trim() : text;
 }
 
+// The page is only touched where something really changed, so a screen reader's place isn't disturbed.
+const lastHTML = new WeakMap();
+function setHTML(el, html) {
+  if (lastHTML.get(el) !== html) { lastHTML.set(el, html); el.innerHTML = html; }
+  fillCountdowns(el);
+}
+function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+
+// A countdown is a small piece of text updated in place, so the buttons around it stay put.
+const countdown = (end) => `<span data-end="${end}"></span>`;
+function fillCountdowns(el) {
+  for (const s of el.querySelectorAll('[data-end]')) setText(s, realText(Math.max(0, s.dataset.end - now())));
+}
+
+// Redraws, then puts focus back on the same control. If that control is gone, focus goes to the
+// heading of the section it was in.
+function keepFocus(draw) {
+  const was = document.activeElement;
+  const section = was && was.closest ? was.closest('#game-screen section') : null;
+  const key = !section ? null : was.dataset.act ? `[data-act="${CSS.escape(was.dataset.act)}"]` : was.id ? `#${CSS.escape(was.id)}` : null;
+  draw();
+  if (!key || (was.isConnected && was.getClientRects().length)) return;
+  const visible = (el) => el && el.getClientRects().length > 0;
+  const target = [...section.querySelectorAll(key), ...document.querySelectorAll(key)].find(visible)
+    || [section.querySelector('h2')].find(visible) || (panel ? $('panel-title') : $('h-loc'));
+  target.focus();
+}
+
 function render() {
-  if (!st) return;
-  const focusAct = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null;
+  if (st) keepFocus(draw);
+}
+
+function draw() {
   renderStatus();
   renderGuide();
   renderLocation();
   renderMessages();
-  if (panel) renderPanel();
-  if (focusAct) {
-    const el = document.querySelector(`[data-act="${CSS.escape(focusAct)}"]`);
-    if (el && document.activeElement !== el) el.focus();
-  }
+  if (panel) drawPanel();
   updateSound();
 }
 
 function renderStatus() {
   const region = G.regionOf(st.travel ? st.travel.to : st.location);
   const w = weatherAt(region);
-  $('status').textContent = `${dateText()}. ${REGIONS[region].name}: ${w}. ${moneyText(st.silver)}.`;
+  setText($('status'), `${dateText()}. ${REGIONS[region].name}: ${w}. ${moneyText(st.silver)}.`);
 }
 
 function renderGuide() {
@@ -157,8 +185,8 @@ function renderGuide() {
   $('guide').hidden = !on;
   if (!on) return;
   const step = STEPS[st.tutorial.step];
-  $('guide-text').textContent = step.text;
-  $('guide-buttons').innerHTML = step.next ? btn('guide:next', step.next) : '';
+  setText($('guide-text'), step.text);
+  setHTML($('guide-buttons'), step.next ? btn('guide:next', step.next) : '');
 }
 
 function renderLocation() {
@@ -166,19 +194,19 @@ function renderLocation() {
   if (st.travel) {
     const tr = st.travel;
     const how = { foot: 'on foot', horse: 'on horseback', carriage: 'in your carriage', boat: `in your ${tr.boat || 'boat'}`, coach: 'by coach', passage: 'by boat' }[tr.kind];
-    $('h-loc').textContent = `Traveling to ${PLACES[tr.to].name}`;
-    $('loc-desc').textContent = `You're ${how}, ${tr.turned ? 'heading back' : `on your way from ${PLACES[tr.from].name}`}. About ${realText(Math.max(0, tr.end - now()))} to go.`;
-    $('loc-extra').textContent = '';
+    setText($('h-loc'), `Traveling to ${PLACES[tr.to].name}`);
+    setHTML($('loc-desc'), `You're ${how}, ${tr.turned ? 'heading back' : `on your way from ${esc(PLACES[tr.from].name)}`}. About ${countdown(tr.end)} to go.`);
+    setText($('loc-extra'), '');
     here.push(li('You\'re on the move.'));
     if (tr.own) out.push(li(btn('turnback', `Turn back to ${esc(PLACES[tr.from].name)}`)));
     else out.push(li('The driver won\'t turn back. Sit tight.'));
   } else {
     const p = PLACES[st.location];
-    $('h-loc').textContent = `Location: ${p.name}`;
-    $('loc-desc').textContent = settings.brief ? firstSentence(p.desc) : p.desc;
+    setText($('h-loc'), `Location: ${p.name}`);
+    setHTML($('loc-desc'), esc(settings.brief ? firstSentence(p.desc) : p.desc));
     const c = calendar(), w = weatherAt(p.region);
     const indoors = ['inn', 'indoor'].includes(p.sound);
-    $('loc-extra').textContent = indoors ? `Outside: ${w}.` : WEATHER_LINES[w][c.isNight ? 'night' : 'day'];
+    setText($('loc-extra'), indoors ? `Outside: ${w}.` : WEATHER_LINES[w][c.isNight ? 'night' : 'day']);
     buildHere(here);
     for (const e of G.exits(st)) {
       const how = e.mode === 'foot' ? '' : e.mode === 'boat' ? ` by ${e.boat || 'boat'}` : e.mode === 'horse' ? ' on horseback' : ' by carriage';
@@ -186,8 +214,8 @@ function renderLocation() {
       out.push(li(e.ok ? btn(`go:${e.to}`, label) : btn(`why:${e.to}`, `${esc(PLACES[e.to].name)}, ${e.kind}, not available`, 'aria-disabled="true"')));
     }
   }
-  $('here').innerHTML = here.join('') || li('Nothing else here.');
-  $('exits').innerHTML = out.join('') || li('No way out from here.');
+  setHTML($('here'), here.join('') || li('Nothing else here.'));
+  setHTML($('exits'), out.join('') || li('No way out from here.'));
 }
 
 function buildHere(here) {
@@ -213,14 +241,14 @@ function buildHere(here) {
   for (const k of ['horse', 'carriage']) if (G.withYou(st, k)) here.push(li(`Your ${k === 'horse' ? 'horse is' : 'carriage is'} with you.`));
   if (st.waiting) {
     const w = st.waiting;
-    here.push(li(`You have a ${w.kind === 'coach' ? 'coach' : 'boat'} ticket to ${esc(PLACES[w.to].name)}. It leaves at ${clockText(calendar(w.departs))}, in about ${realText(w.departs - now())}. ` + btn('cancelride', 'Cancel and get your fare back')));
+    here.push(li(`You have a ${w.kind === 'coach' ? 'coach' : 'boat'} ticket to ${esc(PLACES[w.to].name)}. It leaves at ${clockText(calendar(w.departs))}, in about ${countdown(w.departs)}. ` + btn('cancelride', 'Cancel and get your fare back')));
   }
-  if (st.crafting) here.push(li(`Crafting ${RECIPES[st.crafting.id].name.toLowerCase()}, about ${realText(st.crafting.end - now())} left.`));
+  if (st.crafting) here.push(li(`Crafting ${RECIPES[st.crafting.id].name.toLowerCase()}, about ${countdown(st.crafting.end)} left.`));
 }
 
 function renderMessages() {
   const last = st.log.slice(-5);
-  $('msgs').innerHTML = last.map(m => li(esc(m.text))).join('') || li('No messages yet.');
+  setHTML($('msgs'), last.map(m => li(esc(m.text))).join('') || li('No messages yet.'));
 }
 
 // ───────── Panels ─────────
@@ -247,12 +275,12 @@ const TITLES = { inventory: 'Inventory', crafting: 'Crafting', map: 'Map', chara
   store: 'General store', landoffice: 'Land office', stable: 'Stable', coach: 'The coach', boatwright: 'Boatwright', passage: 'Boat passage',
   lockbox: 'Your lockbox', hitch: 'Hitching post' };
 
-function renderPanel() {
-  $('panel-title').textContent = TITLES[panel] || panel;
+function renderPanel() { keepFocus(drawPanel); }
+
+function drawPanel() {
+  setText($('panel-title'), TITLES[panel] || panel);
   const f = PANELS[panel];
-  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null;
-  $('panel-body').innerHTML = f ? f() : '';
-  if (keep) { const el = $('panel').querySelector(`[data-act="${CSS.escape(keep)}"]`); if (el) el.focus(); }
+  setHTML($('panel-body'), f ? f() : '');
   bindSettings();
 }
 
@@ -267,7 +295,7 @@ const PANELS = {
 
   crafting: () => Object.entries(RECIPES).map(([id, r]) => {
     const needs = Object.entries(r.needs).map(([k, n]) => `${ITEMS[k].name.toLowerCase()} (${st.pack[k] || 0} of ${n})`).join(', ');
-    if (st.crafting) return `<p>Crafting ${esc(RECIPES[st.crafting.id].name.toLowerCase())}, about ${realText(st.crafting.end - now())} left.</p>`;
+    if (st.crafting) return `<p>Crafting ${esc(RECIPES[st.crafting.id].name.toLowerCase())}, about ${countdown(st.crafting.end)} left.</p>`;
     const why = G.canCraft(st, id);
     return `<h3>${esc(r.name)}</h3><p>${esc(r.desc)} Needs ${needs}.</p><p>${why ? btn(`craft:${id}`, `Craft ${r.name.toLowerCase()}: ${esc(why)}`, 'aria-disabled="true"') : btn(`craft:${id}`, `Craft ${r.name.toLowerCase()}`)}</p>`;
   }).join(''),
@@ -351,11 +379,11 @@ function vehiclePanel(kinds, atHome) {
 
 function ridePanel(kind) {
   const word = kind === 'coach' ? 'coach' : 'boat';
-  if (st.waiting) return `<p>You have a ticket to ${esc(PLACES[st.waiting.to].name)}. It leaves at ${clockText(calendar(st.waiting.departs))}, in about ${realText(st.waiting.departs - now())}.</p><p>${btn('cancelride', 'Cancel and get your fare back')}</p>`;
+  if (st.waiting) return `<p>You have a ticket to ${esc(PLACES[st.waiting.to].name)}. It leaves at ${clockText(calendar(st.waiting.departs))}, in about ${countdown(st.waiting.departs)}.</p><p>${btn('cancelride', 'Cancel and get your fare back')}</p>`;
   const dep = G.nextDeparture(kind);
   const routes = G.routesFor(kind, st.location);
   const horseNote = (G.withYou(st, 'horse') || G.withYou(st, 'carriage')) ? ' Your horse and carriage will be left at this town\'s stable.' : '';
-  return `<p>The next ${word} leaves at ${clockText(calendar(dep))}, in about ${realText(dep - now())}. You have ${moneyText(st.silver)}.${horseNote}</p><ul class="plain">` +
+  return `<p>The next ${word} leaves at ${clockText(calendar(dep))}, in about ${countdown(dep)}. You have ${moneyText(st.silver)}.${horseNote}</p><ul class="plain">` +
     routes.map(r => li(`${esc(PLACES[r.to].name)}, ${durationText(r.min)}, ${r.fare} silver. ${btn(`book:${kind}:${r.to}`, `Buy a ticket to ${esc(PLACES[r.to].name)}`)}`)).join('') + '</ul>';
 }
 

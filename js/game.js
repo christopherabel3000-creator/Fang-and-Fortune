@@ -134,8 +134,10 @@ export function startTravel(st, to) {
 export function turnBack(st) {
   const tr = st.travel;
   if (!tr || !tr.own) return false;
-  const t = now(), elapsed = Math.max(1000, t - tr.start);
-  st.travel = { ...tr, from: tr.to, to: tr.from, start: t, end: t + elapsed, minutes: elapsed / gameMinToMs(1), halfway: false, turned: true };
+  // Mirror the trip around this moment: the way back is as long as the way already covered, and the
+  // full length of the trip stays the same, so turning around again never shortens it.
+  const t = now(), covered = t - tr.start, left = tr.end - t;
+  st.travel = { ...tr, from: tr.to, to: tr.from, start: t - left, end: t + covered, halfway: covered <= left, turned: !tr.turned };
   return true;
 }
 
