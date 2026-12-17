@@ -1,6 +1,6 @@
 # Milestone 1: The World
 
-**Status:** Approved by Christopher, Dec 15 2026. Changed Dec 16 2026: longer walks outside towns, character gender, what resting is for, and tutorial text in menus.
+**Status:** Approved by Christopher, Dec 15 2026. Changed Dec 16 2026: longer walks outside towns, character gender, what resting is for, tutorial text in menus, and faster, more frequent coaches and boats.
 
 ## 1. What this milestone delivers
 
@@ -100,11 +100,11 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 **Horse:** buy only, never rented. Costs 6 gold. Double the walking speed on trails and roads.
 
 **Carriage:** roads only.
-- Rent a seat on the public coach, which runs fixed routes between towns. You pay a fare by distance (around 2 to 8 silver), and coaches leave every few game hours.
+- Rent a seat on the public coach, which runs fixed routes between towns. You pay a fare by distance (2 to 6 silver). The coach is three times as fast as walking, and one leaves every 3 real minutes.
 - Or buy your own carriage with its horses for 15 gold, and drive any road whenever you like, with extra storage space.
 
 **Boat:** water only.
-- Rent passage on a riverboat or a coastal boat between ports, for a fare.
+- Rent passage on a riverboat or a coastal boat between ports, for a fare (3 to 5 silver). It is three times as fast as walking between the same ports, and one leaves every 3 real minutes. Your own boat takes the same time between ports.
 - Or buy your own: a canoe for rivers and lakes (3 gold) or a sloop that can also go along the coast (20 gold). Owned boats get used for fishing in Milestone 3.
 
 **Your horse** only comes with you when you ride it, or when it pulls a carriage you own. Otherwise it waits in your stable.
@@ -117,7 +117,7 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 | Around a town, or between a town and its home plot, on foot | 1 to 6 minutes | about 5 to 30 seconds |
 | Between two neighboring places outside town on foot | 9 to 54 minutes | about 45 seconds to 4 and a half minutes |
 | Between neighboring towns on foot | 36 minutes to about 2 game hours | 3 to 10 and a half real minutes |
-| Coach or boat trip between towns | 1 to 3 game hours | 5 to 15 real minutes |
+| Coach or boat trip between towns | 12 to 42 minutes | 1 to 3 and a half real minutes, plus a wait of up to 3 |
 
 While you travel:
 - You hear the background sounds and get weather updates.

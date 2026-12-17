@@ -315,20 +315,20 @@ export const ROUTES = [
   ['bl_ruined_fort', 'bl_broken_tower', 27, 'trail'], ['bl_gulch', 'bl_smugglers_trail', 24, 'trail'],
   // Waterways (your own boat)
   ['hf_docks', 'kingfisher_bend', 4, 'river'], ['kingfisher_bend', 'willow_ford', 4, 'river'],
-  ['hf_docks', 'll_dock', 90, 'river'], ['ll_dock', 'rm_dock', 50, 'lake'], ['rm_dock', 'gh_harbor', 100, 'river'], ['gh_harbor', 'wp_docks', 60, 'coast'],
+  ['hf_docks', 'll_dock', 30, 'river'], ['ll_dock', 'rm_dock', 13, 'lake'], ['rm_dock', 'gh_harbor', 36, 'river'], ['gh_harbor', 'wp_docks', 15, 'coast'],
   ['ll_dock', 'ml_cattail_shallows', 5, 'lake'], ['ll_dock', 'ml_open_lake', 8, 'lake'], ['ml_open_lake', 'ml_misty_narrows', 8, 'lake'],
   ['ml_misty_narrows', 'rm_dock', 6, 'lake'], ['gh_harbor', 'sc_seal_rocks', 8, 'coast'], ['sc_seal_rocks', 'sc_wreckers_cove', 7, 'coast'],
 ];
 
-// Public coach routes between towns: [stop, stop, game minutes]. Fare is 2 silver per game hour.
+// Public coach routes between towns: [stop, stop, game minutes, fare in silver]. A third of the walking time.
 export const COACH_ROUTES = [
-  ['hf_stables', 'mb_coach', 60], ['hf_stables', 'ph_stables', 120], ['ph_stables', 'ip_gate', 120], ['ip_gate', 'fh_gate', 180],
-  ['hf_stables', 'll_stables', 120], ['ll_stables', 'rm_village', 60], ['rm_village', 'gh_market', 150], ['gh_market', 'wp_town', 60],
+  ['hf_stables', 'mb_coach', 14, 2], ['hf_stables', 'ph_stables', 40, 4], ['ph_stables', 'ip_gate', 41, 4], ['ip_gate', 'fh_gate', 42, 6],
+  ['hf_stables', 'll_stables', 28, 4], ['ll_stables', 'rm_village', 12, 2], ['rm_village', 'gh_market', 35, 5], ['gh_market', 'wp_town', 14, 2],
 ];
 
-// Boat passages between ports: [dock, dock, game minutes]. Fare is 3 silver per game hour.
+// Boat passages between ports: [dock, dock, game minutes, fare in silver]. A third of the walking time.
 export const PASSAGE_ROUTES = [
-  ['hf_docks', 'll_dock', 90], ['ll_dock', 'rm_dock', 50], ['rm_dock', 'gh_harbor', 100], ['gh_harbor', 'wp_docks', 60],
+  ['hf_docks', 'll_dock', 30, 5], ['ll_dock', 'rm_dock', 13, 3], ['rm_dock', 'gh_harbor', 36, 5], ['gh_harbor', 'wp_docks', 15, 3],
 ];
 
 // One line added to a place's description for the current weather.

@@ -2,7 +2,7 @@
 // actions can be sent to a shared world.
 import { PLACES, ROUTES, TOWNS, COACH_ROUTES, PASSAGE_ROUTES } from './data/world.js';
 import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKUP, SELL_RATE, RECIPES, VEHICLES,
-  STABLE_FEE_PER_DAY, MOVE_HOME_FEE, COACH_FARE_PER_HOUR, PASSAGE_FARE_PER_HOUR } from './data/items.js';
+  STABLE_FEE_PER_DAY, MOVE_HOME_FEE, DEPARTURE_EVERY } from './data/items.js';
 import { now, gameMinutes, gameMinToMs, EPOCH, DAY_MIN } from './time.js';
 import { weatherAt, SLOWING, NO_SAILING } from './weather.js';
 
@@ -188,19 +188,18 @@ function arrive(st) {
 
 // ───────── Coach and passage ─────────
 export function nextDeparture(kind, t = now()) {
-  const offset = kind === 'coach' ? 0 : 60;
+  const offset = kind === 'coach' ? 0 : DEPARTURE_EVERY / 2;
   const gm = gameMinutes(t);
-  const next = Math.ceil((gm - offset) / 120) * 120 + offset;
+  const next = Math.ceil((gm - offset) / DEPARTURE_EVERY) * DEPARTURE_EVERY + offset;
   return EPOCH + gameMinToMs(next);
 }
 
 export function routesFor(kind, from) {
   const list = kind === 'coach' ? COACH_ROUTES : PASSAGE_ROUTES;
-  const rate = kind === 'coach' ? COACH_FARE_PER_HOUR : PASSAGE_FARE_PER_HOUR;
   const out = [];
-  for (const [a, b, min] of list) {
+  for (const [a, b, min, fare] of list) {
     const to = a === from ? b : b === from ? a : null;
-    if (to) out.push({ to, min, fare: Math.ceil(min / 60 * rate) });
+    if (to) out.push({ to, min, fare });
   }
   return out;
 }
