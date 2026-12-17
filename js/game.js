@@ -6,7 +6,7 @@ import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKU
 import { now, gameMinutes, gameMinToMs, EPOCH, DAY_MIN } from './time.js';
 import { weatherAt, SLOWING, NO_SAILING } from './weather.js';
 import { boardJobs, distances, nearest } from './jobs.js';
-import { SKILLS, TRAINERS, BUILT, MAX_LEVEL, MAX_SKILL, START_PRACTICES, POINTS_PER_PRACTICE, HEAD_START, xpToNext, PRACTICES_PER_LEVEL, lessonPrice,
+import { SKILLS, TRAINERS, BUILT, MAX_LEVEL, MAX_SKILL, START_PRACTICES, POINTS_PER_PRACTICE, HEAD_START, xpToNext, PRACTICES_PER_LEVEL, LESSON_PRICE,
   maxHealth, XP_TOWN_PLACE, XP_WILD_PLACE, XP_SKILL_USE, RESTED_BONUS, RESTED_MS, STORM_HARM, DEATH_XP_SHARE, DEATH_SAFE_BELOW,
   PACK_LASTS_MS, PACK_LASTS_LAWLESS_MS, PACK_ROOM, CARRIAGE_ROOM } from './data/skills.js';
 
@@ -458,9 +458,8 @@ const teaches = (st, who, id) => (PLACES[st.location].people || []).includes(who
 
 // The price of the next n lessons in a skill, or fewer if it would be mastered sooner.
 export function lessonCost(st, id, n) {
-  let cost = 0, lessons = 0;
-  for (let s = skill(st, id); lessons < n && s < MAX_SKILL; s += POINTS_PER_PRACTICE) { cost += lessonPrice(s); lessons++; }
-  return { cost, lessons };
+  const lessons = Math.min(n, Math.ceil((MAX_SKILL - skill(st, id)) / POINTS_PER_PRACTICE));
+  return { cost: lessons * LESSON_PRICE, lessons };
 }
 export function buyLessons(st, who, id, n) {
   if (!teaches(st, who, id)) return 0;

@@ -47,14 +47,7 @@ Angling, netting and ice fishing work once Milestone 3 is built. All other skill
 
 ## 4. Trainers
 
-Practices are spent with trainers in towns, at no charge. Trainers also sell extra lessons for coin, as many as you can afford. A bought lesson adds 2 points, the same as a practice, and its price depends on how good you already are:
-
-- **Skill below 25:** 50 silver
-- **25 to 49:** 1 gold
-- **50 to 74:** 2 gold
-- **75 and up:** 3 gold
-
-Haggling doesn't lower these prices.
+Practices are spent with trainers in towns, at no charge. Trainers also sell extra lessons for coin, as many as you can afford. A bought lesson adds 2 points, the same as a practice. Every lesson costs 1 gold 50 silver, whatever the skill's score. Haggling doesn't lower this price.
  Each town teaches different skills. The list of who teaches what is in section 10.
 
 ## 5. Notice board jobs
