@@ -37,7 +37,7 @@ The game starts single-player and is designed to grow into one large shared worl
 
 - The clock never stops. A full day and night takes 2 real hours; the season changes every real week, so a year is 4 real weeks.
 - Time of day, weather and season change which animals are out, which fish bite, what grows, and how dangerous travel is.
-- Nothing needs fast reflexes. Actions take a few seconds, combat is in rounds every few seconds, and a fish fight asks for a choice every couple of seconds.
+- Nothing needs fast reflexes. Actions take a few seconds, combat is in rounds every few seconds, and a fish fight waits for each choice with no timer.
 - The world keeps going while you are away: herds regrow, crops ripen, prices change, storms pass.
 
 ## 4. Character, levels and skills
@@ -49,8 +49,8 @@ The game starts single-player and is designed to grow into one large shared worl
   - Fishing: angling, netting, ice fishing
   - Survival: foraging, campcraft, navigation, weather sense
   - Social: haggling, persuasion
-- **Trades:** leatherworking, smithing, woodworking, tailoring, cooking, herbal alchemy and farming. Learned from trainers in town. One trade at the start; more unlock at levels 10, 25 and 50.
-- **Getting better by doing.** Practices are the main way to improve; using a skill also gives small gains.
+- **Trades:** leatherworking, smithing, woodworking, tailoring, cooking, herbal alchemy and farming. Learned from trainers in town. The first trade is chosen when crafting arrives in Milestone 6; more unlock at levels 10, 25 and 50.
+- **Getting better by doing.** Practices are the main way to improve, and are spent with trainers in towns; using a skill also gives small gains.
 - **No classes.** Skills and trades define your character.
 
 ## 5. Death
