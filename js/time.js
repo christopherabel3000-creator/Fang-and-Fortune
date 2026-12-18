@@ -1,8 +1,9 @@
 // The world clock is tied to real time and is the same for every player.
-// 1 game minute = 5 real seconds, so a day takes 2 real hours and a season one real week.
+// 1 game minute = 2.5 real seconds, so a day takes 1 real hour and a season three and a half real days.
 
-export const EPOCH = Date.UTC(2026, 11, 14, 5, 0, 0); // Year 1 begins Monday Dec 14 2026, midnight Eastern
-export const REAL_MS_PER_GAME_MIN = 5000;
+// The clock ran at half this speed until Dec 18 2026, 6 PM Eastern. This start date keeps the calendar where it was then.
+export const EPOCH = Date.UTC(2026, 11, 16, 14, 0, 0);
+export const REAL_MS_PER_GAME_MIN = 2500;
 export const DAY_MIN = 1440;
 export const SEASON_DAYS = 84;
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];

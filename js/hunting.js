@@ -51,7 +51,7 @@ export function wild(st, id = st.location) {
   const s = st.wild[id];
   return s ? Math.min(1, s.v + (now() - s.t) / WILD_RECOVERY_MS) : 1;
 }
-const scarceWord = (v) => v < 0.3 ? 'There\'s hardly any game left here. Give it a few days.' : v < 0.65 ? 'Game is getting scarce here.' : '';
+const scarceWord = (v) => v < 0.3 ? 'There\'s hardly any game left here. Give it a day or two.' : v < 0.65 ? 'Game is getting scarce here.' : '';
 export const scarceHere = (st) => scarceWord(wild(st));
 function thin(st, size) {
   const before = wild(st), after = Math.max(0.02, before - KILL_LOWERS[size]);
@@ -85,7 +85,7 @@ export function stopHunt(st) {
 export function lookForTracks(st) {
   const h = st.hunt;
   if (!h || !['idle', 'sign'].includes(h.phase) || cantHunt(st) || (!gameHere(st) && !h.lesson)) return false;
-  st.hunt = { phase: 'search', at: now() + (h.lesson ? 5 : rnd(20, 45)) * 1000, text: 'You search for tracks.', lesson: !!h.lesson };
+  st.hunt = { phase: 'search', at: now() + (h.lesson ? 3 : rnd(10, 22)) * 1000, text: 'You search for tracks.', lesson: !!h.lesson };
   return true;
 }
 
@@ -293,7 +293,7 @@ export function fightOver(st, dead, said) {
 export const paleHere = (st) => !st.travel && st.location === PALE.place && st.beastClues.includes('pale') && !st.beasts.pale;
 export function lookForPale(st) {
   if (!paleHere(st) || st.hunt) return false;
-  st.hunt = { phase: 'search', pale: true, at: now() + rnd(20, 40) * 1000, text: 'You search the edge of the trees for a flash of white.' };
+  st.hunt = { phase: 'search', pale: true, at: now() + rnd(10, 20) * 1000, text: 'You search the edge of the trees for a flash of white.' };
   return true;
 }
 function findPale(st) {
@@ -418,7 +418,7 @@ export function setSnare(st) {
   if (st.snares.length >= MAX_SNARES) return `You already have ${MAX_SNARES} snares set.`;
   G.addItem(st.pack, 'snare_wire', -1);
   st.snares.push({ place: st.location, t: now() });
-  return 'You set a snare. Come back in about an hour.';
+  return 'You set a snare. Come back in about half an hour.';
 }
 export const snareReady = (s) => now() - s.t >= gameMinToMs(SNARE_MIN);
 export function checkSnare(st) {

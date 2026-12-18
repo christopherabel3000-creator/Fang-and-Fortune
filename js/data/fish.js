@@ -77,5 +77,5 @@ export const RODS = [['masters_rod', 0.72], ['ash_rod', 0.86], ['fishing_rod', 1
 export const BAITS = { worm: ['worm', 'worms'], minnow: ['minnow', 'minnows'], lure: ['lure', 'lures'] };
 
 export const CAUGHT_LOWERS = 0.03;                     // how much one fish thins out a spot
-export const RECOVERY_MS = 2 * 24 * 60 * 60 * 1000;   // an empty spot recovers fully in two real days
+export const RECOVERY_MS = 24 * 60 * 60 * 1000;   // an empty spot recovers fully in one real day
 export const NET_FULL_MIN = 720;                        // game minutes for a net to fill

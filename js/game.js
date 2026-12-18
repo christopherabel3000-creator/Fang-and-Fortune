@@ -326,7 +326,7 @@ export function stableFee(st, k) {
   const veh = v(st, k);
   if (!veh || veh.at === 'with' || PLACES[veh.at].plot) return 0;
   const days = Math.floor((now() - (veh.since || now())) / gameMinToMs(DAY_MIN));
-  return days * STABLE_FEE_PER_DAY;
+  return Math.floor(days * STABLE_FEE_PER_DAY);
 }
 
 export function takeVehicle(st, k) {
@@ -524,10 +524,10 @@ export function gainXp(st, base, why = '') {
   return n;
 }
 
-// Using a skill gives a little experience, and now and then a point. It counts at most once every three real minutes.
+// Using a skill gives a little experience, and now and then a point. It counts at most once every 90 real seconds.
 export function useSkill(st, id) {
   const t = now();
-  if (t - (st.lastUse[id] || 0) < 180000) return;
+  if (t - (st.lastUse[id] || 0) < 90000) return;
   st.lastUse[id] = t;
   if (skill(st, id) < MAX_SKILL && Math.random() < 0.3) {
     st.skills[id] = skill(st, id) + 1;
@@ -565,7 +565,7 @@ export function train(st, who, id, times) {
 // ───────── Health, camps and rest ─────────
 export const openWater = (id) => routesFrom(id).every(r => WATER.includes(r.kind));
 export const canCamp = (st) => !st.travel && !place(st.location).town && !isHome(st) && !openWater(st.location);
-const campMs = (st) => (20 - 12 * skill(st, 'campcraft') / 100) * 1000;
+const campMs = (st) => (10 - 6 * skill(st, 'campcraft') / 100) * 1000;
 export function makeCamp(st) {
   if (!canCamp(st) || st.camp || st.camping || st.crafting) return 0;
   st.camping = now() + campMs(st);

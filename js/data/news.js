@@ -35,4 +35,10 @@ export const NEWS = [
     'Listen at inns and taverns for word of legendary beasts.',
     'New to it? Garrick Moss gives a free sparring lesson at the Antler and Oar in Hearthford.',
   ] },
+  { id: 7, date: 'December 18, 2026', title: 'A faster world', points: [
+    'A full day now takes one real hour, half as long as before. Seasons change twice as often too.',
+    'Walking, riding, coaches and boats are twice as quick, and so are waits for a bite, for tracks, and for nets and snares.',
+    'Fish, game, bandit camps and bounties come back twice as fast.',
+    'Deadlines haven\'t changed. A dropped pack still lasts 24 real hours, or 1 hour in the Brokenlands.',
+  ] },
 ];

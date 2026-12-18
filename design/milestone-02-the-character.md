@@ -52,7 +52,7 @@ Practices are spent with trainers in towns, at no charge. Trainers also sell ext
 
 ## 5. Notice board jobs
 
-- Every town has a notice board with three delivery jobs. New ones go up each game day (2 real hours).
+- Every town has a notice board with three delivery jobs. New ones go up each game day (1 real hour).
 - A job gives you a parcel to take to another place. Pay is 5 to 25 silver depending on distance, plus experience.
 - There is no time limit.
 - If you die, parcels drop with your pack.

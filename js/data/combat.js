@@ -45,7 +45,8 @@ export const CAMPS = {
 export const CAMP_LOOT = { thornwood: [40, 80], mirrorlakes: [40, 80], greyspine: [80, 140], stormcoast: [80, 140], whitereach: [120, 200], brokenlands: [200, 350] };
 // Each slot is one camp somewhere in these regions.
 export const CAMP_SLOTS = [['thornwood', 'mirrorlakes'], ['greyspine', 'stormcoast'], ['whitereach', 'thornwood'], ['brokenlands'], ['mirrorlakes', 'stormcoast']];
-export const CAMP_RETURN_MS = 3 * 24 * 60 * 60 * 1000;
+export const CAMP_RETURN_MS = 36 * 60 * 60 * 1000;   // a day and a half of real time
+export const BOUNTY_MS = 12 * 60 * 60 * 1000;        // new bounties twice each real day
 
 export const AMBUSH = { greenvale: 0, brokenlands: 1 / 6 };
 export const AMBUSH_ELSEWHERE = 1 / 20;

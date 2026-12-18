@@ -59,8 +59,8 @@ export const XP_SKILL_USE = 3;
 export const RESTED_BONUS = 1.25;
 export const RESTED_MS = 60 * 60 * 1000;
 
-// Health lost in each game hour of bad weather in the wild.
-export const STORM_HARM = { storm: 20, blizzard: 40 };
+// Health lost in each game hour (2.5 real minutes) of bad weather in the wild.
+export const STORM_HARM = { storm: 10, blizzard: 20 };
 export const DEATH_XP_SHARE = 0.1;
 export const DEATH_SAFE_BELOW = 5;
 export const PACK_LASTS_MS = 24 * 60 * 60 * 1000;

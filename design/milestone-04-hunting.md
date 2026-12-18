@@ -19,7 +19,7 @@
 
 - Most wild places have game. Towns, home plots and open water don't.
 - "Look for tracks" under Here starts a hunt. The whole hunt happens in that one place.
-- A search takes 20 to 45 real seconds.
+- A search takes 10 to 22 real seconds.
 - You find a sign: prints, droppings, broken branches or a call.
 - Beginners find mostly small game. Better trackers find more of the big animals.
 - Tracking skill decides how much you learn: the species, how fresh the trail is, its direction, and the animal's size.
@@ -83,14 +83,14 @@ Until full combat arrives in Milestone 5, a dangerous animal may charge, above a
 
 ## 9. Living wildlife
 
-Hunting a place thins it out, and it recovers over three real days. You're told in words when game is getting scarce. Predators gather where prey is plentiful.
+Hunting a place thins it out, and it recovers over a day and a half of real time. You're told in words when game is getting scarce. Predators gather where prey is plentiful.
 
 ## 10. Field dressing and carrying
 
 - You take everything, or just the hide, or just the meat.
 - Skill sets the quality: poor, fair, good or perfect.
 - A rabbit takes 2 pack spaces, a deer about 6, and a moose about 14.
-- What you can't carry stays there for one game hour (5 real minutes).
+- What you can't carry stays there for two game hours (5 real minutes).
 - Meat doesn't spoil.
 
 ## 11. Selling and earning
@@ -135,5 +135,5 @@ Generated in code: footsteps, a bowstring, a gunshot and rustling brush. Animal 
 6. **Warning of danger.** You're always told before you get close that an animal could be dangerous, even if your tracking is too low to say what it is.
 7. **Predators.** Wolves, foxes, coyotes and mountain lions give only a hide, no meat.
 8. **Special places.** The Old Hunter's Blind hides your scent and sound. Bear Hollow has the most bears. The Caribou Flats have the most caribou.
-9. **Snares.** Wire costs 3 silver. You can have five set at once, one in each place, and each takes about an hour to catch something. The wire is used up about one time in four.
+9. **Snares.** Wire costs 3 silver. You can have five set at once, one in each place, and each takes about half an hour to catch something. The wire is used up about one time in four.
 10. **Trophy prices.** A trophy takes 2 pack spaces and sells for 10 silver to 2 gold, depending on the animal and its score.

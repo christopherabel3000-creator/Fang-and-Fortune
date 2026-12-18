@@ -46,7 +46,7 @@
 ## 5. Bandit camps
 
 - A few camps stand in wild places. Walk in, or use stalking to sneak up and strike first.
-- Each has a chest of loot. A new camp appears elsewhere about three real days after you clear one.
+- Each has a chest of loot. A new camp appears elsewhere about a day and a half of real time after you clear one.
 
 ## 6. Bounties
 
@@ -92,7 +92,7 @@ About the same as hunting: 80 silver an hour for a beginner, 6 to 8 gold for an 
 2. After one ambush, there isn't another for 10 real minutes.
 3. Storms don't hurt you during a fight, since fights have no timer.
 4. Muskets and rifles also fire only once per fight. Bows can fire every turn.
-5. New bounties go up once each real day. There's no deadline, and any town's notice board pays them.
+5. New bounties go up twice each real day. There's no deadline, and any town's notice board pays them.
 6. Notice boards say which regions have a bandit camp, but not the exact place.
 7. You need to have heard about a legendary beast before you can look for it.
 8. Letting the Pale Crown go gives 1,200 experience, against 800 for shooting it.

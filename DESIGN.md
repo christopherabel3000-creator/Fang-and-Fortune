@@ -36,7 +36,7 @@ The game starts single-player and is designed to grow into one large shared worl
 
 ## 3. Time and pace
 
-- The clock never stops. A full day and night takes 2 real hours; the season changes every real week, so a year is 4 real weeks.
+- The clock never stops. A full day and night takes 1 real hour; the season changes every three and a half real days, so a year is 2 real weeks.
 - Time of day, weather and season change which animals are out, which fish bite, what grows, and how dangerous travel is.
 - Nothing needs fast reflexes. Actions take a few seconds, combat is in rounds every few seconds, and a fish fight waits for each choice with no timer.
 - The world keeps going while you are away: herds regrow, crops ripen, prices change, storms pass.
@@ -104,7 +104,7 @@ Players can attack each other here, and nothing carried is safe. Duels are allow
 
 ## 11. Living wildlife
 
-- Overhunting or overfishing an area lowers its returns. Populations recover over a few real days.
+- Overhunting or overfishing an area lowers its returns. Populations recover over a day or two of real time.
 - Predators follow prey.
 - In multiplayer, populations are shared, which spreads players out and makes good grounds worth fighting over in the borderlands.
 

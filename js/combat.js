@@ -1,9 +1,9 @@
 // Combat rules: turns, ambushes, bandit camps, bounties, legendary beasts and Garrick's lesson.
 import { PLACES, TOWNS } from './data/world.js';
 import { ANIMALS } from './data/game.js';
-import { HAND, ARMOR, SHIELDS, SHOTS, CURES, FOES, GANGS, CAMPS, CAMP_LOOT, CAMP_SLOTS, CAMP_RETURN_MS, AMBUSH, AMBUSH_ELSEWHERE, AMBUSH_FROM_LEVEL, AMBUSH_REST_MS,
+import { HAND, ARMOR, SHIELDS, SHOTS, CURES, FOES, GANGS, CAMPS, CAMP_LOOT, CAMP_SLOTS, CAMP_RETURN_MS, BOUNTY_MS, AMBUSH, AMBUSH_ELSEWHERE, AMBUSH_FROM_LEVEL, AMBUSH_REST_MS,
   BOUNTY_TIERS, OUTLAWS, CRIMES, MOVES, BEAST_FIGHT, BEASTS, BEAST_XP, PALE } from './data/combat.js';
-import { now, calendar, EPOCH } from './time.js';
+import { now, calendar } from './time.js';
 import { weatherAt, hash } from './weather.js';
 import { distances } from './jobs.js';
 import * as G from './game.js';
@@ -414,7 +414,7 @@ const BY_REGION = { greenvale: [0, 0, 1], thornwood: [0, 1], mirrorlakes: [0, 1]
 export function wanted(st) {
   const town = PLACES[st.location].town;
   if (!town) return [];
-  const day = Math.floor((now() - EPOCH) / 86400000), key = `bounty:${town}:${day}`, d = distances(st.location);
+  const day = Math.floor(now() / BOUNTY_MS), key = `bounty:${town}:${day}`, d = distances(st.location);
   const near = Object.keys(PLACES).filter(id => { const p = PLACES[id]; return !p.town && !p.plot && !G.openWater(id) && d[id] >= 10 && d[id] <= 170 && !Object.values(BEASTS).some(b => b.place === id); });
   const tiers = BY_REGION[TOWNS[town].region], out = [];
   for (let i = 0; i < (hash(`${key}:n`) < 0.5 ? 1 : 2); i++) {
@@ -439,7 +439,7 @@ export function dropBounty(st, id) {
 export const bountiesHere = (st) => st.travel ? [] : st.bounties.filter(b => b.place === st.location);
 export function lookForOutlaw(st, id) {
   const b = bountiesHere(st).find(x => x.id === id);
-  return !!b && !st.fight && search(st, 'bounty', { id }, [10, 20], `You look for signs of ${b.name}.`);
+  return !!b && !st.fight && search(st, 'bounty', { id }, [5, 10], `You look for signs of ${b.name}.`);
 }
 export function collect(st) {
   const sum = st.caught.reduce((n, c) => n + c.pay, 0);
@@ -453,7 +453,7 @@ export function collect(st) {
 export const beastHere = (st) => st.travel ? null : Object.keys(BEASTS).find(k => BEASTS[k].place === st.location && !st.beasts[k] && st.beastClues.includes(k)) || null;
 export function lookForBeast(st) {
   const k = beastHere(st);
-  return !!k && !st.fight && search(st, 'beast', { id: k }, [20, 40], `You search for ${BEASTS[k].name.replace(/^The /, 'the ')}.`);
+  return !!k && !st.fight && search(st, 'beast', { id: k }, [10, 20], `You search for ${BEASTS[k].name.replace(/^The /, 'the ')}.`);
 }
 
 // ───────── Garrick's lesson ─────────

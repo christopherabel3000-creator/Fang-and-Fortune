@@ -1,5 +1,5 @@
 // Weather is worked out from the clock, the region and the season, so it's the same for everyone
-// and needs no server. It changes every 4 game hours (20 real minutes).
+// and needs no server. It changes every 4 game hours (10 real minutes).
 import { now, calendar, gameMinToMs, EPOCH } from './time.js';
 
 export const PERIOD_MS = gameMinToMs(240);

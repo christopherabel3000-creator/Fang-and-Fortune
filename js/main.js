@@ -169,7 +169,7 @@ function noteWeather(quiet) {
     st.weatherSeen[region] = { w, idx };
   }
   const next = upcoming(region);
-  const warnAt = gameMinToMs(60 * (1 + 2 * G.skill(st, 'weather_sense') / 100));
+  const warnAt = gameMinToMs(120 * (1 + G.skill(st, 'weather_sense') / 100));
   if (SLOWING.includes(next) && !SLOWING.includes(w) && msToNextPeriod() <= warnAt && st.flags.warned !== idx + 1) {
     st.flags.warned = idx + 1;
     if (!quiet) { G.say(st, `The sky darkens. A ${next} is coming, in about ${realText(msToNextPeriod())}.`); sfx('warn'); if (!G.sheltered(st)) G.useSkill(st, 'weather_sense'); }
@@ -733,7 +733,7 @@ const PANELS = {
 };
 
 function vehiclePanel(kinds, atHome) {
-  let html = `<p>You have ${moneyText(st.silver)}.${atHome ? ' Keeping animals here is free.' : ' Keeping a horse or carriage here costs 1 silver a day, paid when you collect it.'}</p><ul class="plain">`;
+  let html = `<p>You have ${moneyText(st.silver)}.${atHome ? ' Keeping animals here is free.' : ' Keeping a horse or carriage here costs 1 silver every two days, paid when you collect it.'}</p><ul class="plain">`;
   for (const k of kinds) {
     const info = VEHICLES[k], own = st.vehicles[k], name = k === 'horse' ? 'horse' : 'carriage';
     if (!own) html += li(atHome ? `You don't own a ${name}.` : `${info.name}, ${moneyText(G.vehiclePrice(st, k))}. ${btn(`buyveh:${k}`, `Buy a ${name}`)}`);
@@ -845,7 +845,7 @@ function act(a, el) {
       if (f.phase === 'fight') creak(f.strain);
       return fishHappened(before);
     }
-    case 'setnet': if (W.setNet(st)) { sfx('splash'); G.say(st, 'You set your net. It fills up over about an hour.'); } break;
+    case 'setnet': if (W.setNet(st)) { sfx('splash'); G.say(st, 'You set your net. It fills up over about half an hour.'); } break;
     case 'haulnet': { const text = W.haulNet(st); if (text) { sfx('splash'); G.say(st, text); } break; }
     case 'sellall': { const got = G.sellAll(st, x); if (got) { sfx('coin'); G.say(st, `You sell your ${x === 'fish' ? 'fish' : 'meat and hides'} for ${moneyText(got)}.`); } break; }
     case 'selltrophy': { const got = H.sellTrophy(st, +x); if (got) { sfx('coin'); G.say(st, `You sell the trophy for ${moneyText(got)}.`); } break; }

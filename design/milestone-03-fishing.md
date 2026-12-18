@@ -38,7 +38,7 @@ What bites depends on the place, bait, time of day, weather and season. Every fi
 ## 4. Catching a fish
 
 1. Choose a bait and cast.
-2. Wait 10 to 40 real seconds.
+2. Wait 5 to 20 real seconds.
 3. You feel a nibble. Strike, or wait for a firmer bite. Striking too early loses the fish, and waiting too long can lose the bait.
 4. Once it's hooked, the fight begins.
 
@@ -71,7 +71,7 @@ General stores sell all of it.
 
 ## 7. Overfishing
 
-Catches drop at a spot you keep fishing, and recover over two real days. You're told in words when a spot is getting thin.
+Catches drop at a spot you keep fishing, and recover over one real day. You're told in words when a spot is getting thin.
 
 ## 8. The fish journal
 

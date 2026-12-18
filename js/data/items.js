@@ -86,7 +86,7 @@ export const BACKGROUNDS = [
 ];
 
 export const RECIPES = {
-  tent: { name: 'Tent', needs: { canvas: 1, tent_poles: 1, rope: 1 }, seconds: 6, where: 'home',
+  tent: { name: 'Tent', needs: { canvas: 1, tent_poles: 1, rope: 1 }, seconds: 3, where: 'home',
     desc: 'A simple canvas shelter. It becomes your home on your plot.' },
 };
 
@@ -98,8 +98,8 @@ export const VEHICLES = {
   sloop:    { name: 'Sloop', price: 2000, sold: 'boatwright', water: ['river', 'lake', 'coast'] },
 };
 
-export const STABLE_FEE_PER_DAY = 1;   // silver per game day in a town stable
+export const STABLE_FEE_PER_DAY = 0.5; // silver per game day in a town stable
 export const MOVE_HOME_FEE = 50;       // silver to move your home to another town
 export const HORSE_SPEED = 4;           // times walking speed
 export const CARRIAGE_SPEED = 3;        // times walking speed, the same as the public coach
-export const DEPARTURE_EVERY = 36;      // game minutes between coaches, and between boats (3 real minutes)
+export const DEPARTURE_EVERY = 36;      // game minutes between coaches, and between boats (a minute and a half of real time)

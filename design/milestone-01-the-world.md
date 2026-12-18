@@ -81,7 +81,7 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 
 ## 6. The clock, calendar and weather
 
-- One full day takes 2 real hours, and one season takes a real week. That makes 1 game hour equal to 5 real minutes.
+- One full day takes 1 real hour, and one season takes three and a half real days. That makes 1 game hour equal to 2 and a half real minutes. (Changed Dec 18 2026. It was half this speed before.)
 - The calendar is tied to real time and is the same for everyone, so a single-player world already runs on the same clock a shared world will. It reads like "Dusk, day 3 of Spring, year 1."
 - The clock keeps running while the game is closed. When you come back, the game catches up on everything that happened.
 
@@ -90,7 +90,7 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 **What weather does in this milestone:**
 - Storms and blizzards make travel 50% slower.
 - Boats don't sail in a storm.
-- You get a warning about 1 game hour (5 real minutes) before a storm arrives.
+- You get a warning about 2 game hours (5 real minutes) before a storm arrives.
 - Descriptions change with the weather.
 
 ## 7. Travel
@@ -100,11 +100,11 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 **Horse:** buy only, never rented. Costs 6 gold. Four times the walking speed on trails and roads, which is faster than the coach.
 
 **Carriage:** roads only.
-- Rent a seat on the public coach, which runs fixed routes between towns. You pay a fare by distance (2 to 6 silver). The coach is three times as fast as walking, and one leaves every 3 real minutes.
+- Rent a seat on the public coach, which runs fixed routes between towns. You pay a fare by distance (2 to 6 silver). The coach is three times as fast as walking, and one leaves every minute and a half of real time.
 - Or buy your own carriage with its horses for 15 gold, and drive any road whenever you like, at the same speed as the public coach, with extra storage space.
 
 **Boat:** water only.
-- Rent passage on a riverboat or a coastal boat between ports, for a fare (3 to 5 silver). It is three times as fast as walking between the same ports, and one leaves every 3 real minutes. Your own boat takes the same time between ports.
+- Rent passage on a riverboat or a coastal boat between ports, for a fare (3 to 5 silver). It is three times as fast as walking between the same ports, and one leaves every minute and a half of real time. Your own boat takes the same time between ports.
 - Or buy your own: a canoe for rivers and lakes (3 gold) or a sloop that can also go along the coast (20 gold). Owned boats get used for fishing in Milestone 3.
 
 **Your horse** only comes with you when you ride it, or when it pulls a carriage you own. Otherwise it waits in your stable.
@@ -114,10 +114,10 @@ New characters after your first can skip the tutorial. Skipping still means buyi
 
 | Trip | Game time | Real time |
 |---|---|---|
-| Around a town, or between a town and its home plot, on foot | 1 to 6 minutes | about 5 to 30 seconds |
-| Between two neighboring places outside town on foot | 9 to 54 minutes | about 45 seconds to 4 and a half minutes |
-| Between neighboring towns on foot | 36 minutes to about 2 game hours | 3 to 10 and a half real minutes |
-| Coach or boat trip between towns | 12 to 42 minutes | 1 to 3 and a half real minutes, plus a wait of up to 3 |
+| Around a town, or between a town and its home plot, on foot | 1 to 6 minutes | about 3 to 15 seconds |
+| Between two neighboring places outside town on foot | 9 to 54 minutes | about 20 seconds to 2 and a quarter minutes |
+| Between neighboring towns on foot | 36 minutes to about 2 game hours | 1 and a half to 5 and a quarter real minutes |
+| Coach or boat trip between towns | 12 to 42 minutes | half a minute to 1 and three quarter real minutes, plus a wait of up to 1 and a half |
 
 While you travel:
 - You hear the background sounds and get weather updates.

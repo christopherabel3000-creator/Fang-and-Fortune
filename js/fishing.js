@@ -38,7 +38,7 @@ export function stock(st, id = st.location) {
   const s = st.stock[id];
   return s ? Math.min(1, s.v + (now() - s.t) / RECOVERY_MS) : 1;
 }
-const thinWord = (v) => v < 0.3 ? 'This spot is nearly fished out. Give it a couple of days.' : v < 0.65 ? 'The fish here are getting thin.' : '';
+const thinWord = (v) => v < 0.3 ? 'This spot is nearly fished out. Give it a day.' : v < 0.65 ? 'The fish here are getting thin.' : '';
 function thin(st, n = 1) {
   const before = stock(st), after = Math.max(0.02, before - CAUGHT_LOWERS * n);
   st.stock[st.location] = { v: after, t: now() };
@@ -59,7 +59,7 @@ export function stopFishing(st) {
 export function cast(st, bait) {
   if (!spotHere(st) || cantFish(st) || !baitsHere(st).some(([b]) => b === bait)) return false;
   if (st.fishing && st.fishing.phase !== 'idle') return false;
-  st.fishing = { phase: 'wait', bait, at: now() + rnd(10, 40) * 1000, text: 'Your line is in the water.' };
+  st.fishing = { phase: 'wait', bait, at: now() + rnd(5, 20) * 1000, text: 'Your line is in the water.' };
   return true;
 }
 

@@ -40,7 +40,7 @@ export const LINES = {
   hester: ["\"Canvas, rope, poles. Everything a settler needs, and fair prices.\"", "\"Pay up front. I don't run a tab for newcomers.\""],
   elias: ["\"Every claim in Greenvale goes through this ledger.\"", "\"Plots in other towns go through their own land agents.\""],
   garrick: ["\"Pull up a stool. The hearth's warm and the cider's cold.\"", "\"You hear all sorts by this fire.\"", "\"Watch their shoulders, not their blade. The shoulders can't lie.\""],
-  wynn: ["\"A good horse'll carry you four times as fast as walking, and leave the coach behind.\"", "\"One silver a day keeps a horse fed and stabled.\""],
+  wynn: ["\"A good horse'll carry you four times as fast as walking, and leave the coach behind.\"", "\"One silver every two days keeps a horse fed and stabled.\""],
   sela: ["\"A canoe for the river and lakes. A sloop if you mean to brave the coast.\""],
   tilda: ["\"Millbrook's quiet, and we like it that way.\""],
   jory: ["\"Furs, traps, snowshoes. And claims, if you're mad enough to live out here.\"", "\"I pay better for hides than anyone in the Reach. Bring me good ones.\""],
