@@ -1,7 +1,7 @@
 // Skills, trainers, levels and practices.
 
 // "from" is the milestone in which a skill starts to work. Skills can't be trained before then.
-export const BUILT = 3;
+export const BUILT = 4;
 export const SKILLS = {
   haggling:       { name: 'Haggling', from: 2, desc: 'Better prices when you buy and sell.' },
   navigation:     { name: 'Navigation', from: 2, desc: 'Faster walking outside town.' },
@@ -11,11 +11,11 @@ export const SKILLS = {
   angling:        { name: 'Angling', from: 3, desc: 'Hook more fish, win more fights, and draw better fish.' },
   netting:        { name: 'Netting', from: 3, desc: 'Bigger catches in your nets.' },
   ice_fishing:    { name: 'Ice fishing', from: 3, desc: 'Takes the place of angling when you fish through the ice.' },
-  tracking:       { name: 'Tracking', from: 4 },
-  stalking:       { name: 'Stalking', from: 4 },
-  field_dressing: { name: 'Field dressing', from: 4 },
-  archery:        { name: 'Archery', from: 4 },
-  firearms:       { name: 'Firearms', from: 4 },
+  tracking:       { name: 'Tracking', from: 4, desc: 'Read more from tracks, keep to a trail, and find bigger game.' },
+  stalking:       { name: 'Stalking', from: 4, desc: 'Get closer before an animal notices you.' },
+  field_dressing: { name: 'Field dressing', from: 4, desc: 'Better hides and meat from your kills.' },
+  archery:        { name: 'Archery', from: 4, desc: 'Shoot truer with bows.' },
+  firearms:       { name: 'Firearms', from: 4, desc: 'Shoot truer with muskets and rifles.' },
   melee:          { name: 'Melee', from: 5 },
   defense:        { name: 'Defense', from: 5 },
   foraging:       { name: 'Foraging', from: 6 },
@@ -29,15 +29,16 @@ export const ARRIVES = { 3: 'fishing', 4: 'hunting', 5: 'combat', 6: 'crafting',
 export const TRAINERS = {
   brannoc: ['angling', 'weather_sense'],
   hester:  ['haggling'],
+  wynn:    ['archery', 'tracking'],
   tilda:   ['haggling', 'first_aid'],
-  jory:    ['campcraft', 'navigation'],
+  jory:    ['tracking', 'field_dressing', 'campcraft', 'navigation'],
   mags:    ['angling', 'netting'],
   corin:   ['netting'],
-  hilde:   ['first_aid', 'navigation'],
-  ulla:    ['ice_fishing', 'campcraft'],
+  hilde:   ['firearms', 'first_aid', 'navigation'],
+  ulla:    ['stalking', 'field_dressing', 'ice_fishing', 'campcraft'],
   odessa:  ['weather_sense', 'navigation'],
   dunstan: ['netting', 'angling'],
-  silk:    ['haggling', 'first_aid'],
+  silk:    ['firearms', 'stalking', 'haggling', 'first_aid'],
 };
 
 export const MAX_LEVEL = 100;
@@ -65,3 +66,4 @@ export const PACK_LASTS_MS = 24 * 60 * 60 * 1000;
 export const PACK_LASTS_LAWLESS_MS = 60 * 60 * 1000;
 export const PACK_ROOM = 40;
 export const CARRIAGE_ROOM = 60;
+export const SADDLE_ROOM = 20;

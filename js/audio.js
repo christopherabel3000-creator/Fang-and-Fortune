@@ -217,6 +217,12 @@ export function sfx(name) {
     case 'reel': for (let i = 0; i < 5; i++) burst(i * 0.06, 0.025, 2600, 0.22); break;
     case 'line': burst(0, 0.3, 1400, 0.1); break;
     case 'snap': burst(0, 0.06, 3000, 0.5); tone(180, 0.02, 0.15, 0.15, 'triangle'); break;
+    case 'creep': burst(0, 0.06, 700, 0.08); burst(0.5, 0.06, 650, 0.07); break;
+    case 'brush': burst(0, 0.18, 2200, 0.16); burst(0.14, 0.22, 1700, 0.2); burst(0.34, 0.15, 2500, 0.12); break;
+    case 'bow': tone(150, 0, 0.16, 0.3, 'triangle'); burst(0.02, 0.2, 3200, 0.15); burst(0.3, 0.05, 500, 0.3); break;
+    case 'gun': burst(0, 0.12, 900, 1); burst(0.01, 0.5, 250, 0.9); burst(0.3, 1, 180, 0.35); break;
+    case 'click': burst(0, 0.03, 3500, 0.3); burst(0.08, 0.2, 5000, 0.08); break;
+    case 'hurt': burst(0, 0.15, 220, 0.8); tone(90, 0, 0.25, 0.4, 'triangle'); break;
     case 'error': tone(200, 0, 0.18, 0.12, 'square'); break;
   }
 }

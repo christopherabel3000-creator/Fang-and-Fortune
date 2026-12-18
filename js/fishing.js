@@ -3,6 +3,7 @@ import { PLACES } from './data/world.js';
 import { FISH, SPOTS, TIER_ODDS, TIER_XP, RELEASE_LEGEND_XP, LEGENDS, LEGEND_CHANCE, RODS, BAITS, CAUGHT_LOWERS, RECOVERY_MS, NET_FULL_MIN } from './data/fish.js';
 import { now, calendar, gameMinToMs } from './time.js';
 import { weatherAt, periodIndex } from './weather.js';
+import { LESSONS_STEP } from './tutorial.js';
 import * as G from './game.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -241,7 +242,7 @@ export function releaseFish(st) {
 }
 
 // ───────── Brannoc's lesson ─────────
-export const canLearn = (st) => st.tutorial.done && !st.flags.fishingLesson && st.location === 'hf_docks' && !st.travel;
+export const canLearn = (st) => (st.tutorial.done || st.tutorial.step >= LESSONS_STEP) && !st.flags.fishingLesson && st.location === 'hf_docks' && !st.travel;
 export function startLesson(st) {
   if (!canLearn(st)) return '';
   st.flags.fishingLesson = true;

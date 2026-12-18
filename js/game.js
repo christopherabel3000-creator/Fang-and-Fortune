@@ -1,15 +1,17 @@
 // Game state and rules. Every change goes through an action function here, so later the same
 // actions can be sent to a shared world.
 import { PLACES, ROUTES, TOWNS, COACH_ROUTES, PASSAGE_ROUTES } from './data/world.js';
-import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKUP, SELL_RATE, RECIPES, VEHICLES,
+import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKUP, HIDE_BONUS, SELL_RATE, RECIPES, VEHICLES,
   STABLE_FEE_PER_DAY, MOVE_HOME_FEE, DEPARTURE_EVERY, HORSE_SPEED, CARRIAGE_SPEED } from './data/items.js';
 import { now, gameMinutes, gameMinToMs, EPOCH, DAY_MIN } from './time.js';
 import { weatherAt, SLOWING, NO_SAILING } from './weather.js';
 import { boardJobs, distances, nearest } from './jobs.js';
 import { fishTick } from './fishing.js';
+import { huntTick } from './hunting.js';
+import { TROPHY_SPACE } from './data/game.js';
 import { SKILLS, TRAINERS, BUILT, MAX_LEVEL, MAX_SKILL, START_PRACTICES, POINTS_PER_PRACTICE, HEAD_START, xpToNext, PRACTICES_PER_LEVEL, LESSON_PRICE,
   maxHealth, XP_TOWN_PLACE, XP_WILD_PLACE, XP_SKILL_USE, RESTED_BONUS, RESTED_MS, STORM_HARM, DEATH_XP_SHARE, DEATH_SAFE_BELOW,
-  PACK_LASTS_MS, PACK_LASTS_LAWLESS_MS, PACK_ROOM, CARRIAGE_ROOM } from './data/skills.js';
+  PACK_LASTS_MS, PACK_LASTS_LAWLESS_MS, PACK_ROOM, CARRIAGE_ROOM, SADDLE_ROOM } from './data/skills.js';
 
 export const WATER = ['river', 'lake', 'coast'];
 const SAVE_PREFIX = 'fangfortune_slot_';
@@ -43,8 +45,10 @@ function newProgress(headStart) {
 }
 // Bait, nets, the fish journal, and how well stocked each fishing spot is.
 const newFishing = () => ({ bait: {}, nets: [], stock: {}, journal: {}, legends: {}, clues: [], fishing: null, lesson: false });
+// Ammunition, snares, the hunting journal, trophies, kills on the ground, and how much game is left in each place.
+const newHunting = () => ({ ammo: {}, snares: [], wild: {}, hunted: {}, trophies: [], kills: [], hunt: null, weapon: null, saddleBag: {} });
 
-// Brings characters saved before Milestones 2 and 3 up to date.
+// Brings characters saved before Milestones 2, 3 and 4 up to date.
 function upgrade(s) {
   if (s.version < 2) {
     Object.assign(s, newProgress(s.headStart || []), { version: 2 });
@@ -57,6 +61,7 @@ function upgrade(s) {
       if (bag.bait_tin) { addItem(s.bait, 'worm', 10 * bag.bait_tin); delete bag.bait_tin; }
     }
   }
+  if (s.version < 4) Object.assign(s, newHunting(), { version: 4 });
   return s;
 }
 const placeXp = (id) => PLACES[id].town ? XP_TOWN_PLACE : XP_WILD_PLACE;
@@ -69,7 +74,7 @@ export function newCharacter(slot, name, gender, bgId, skipTutorial) {
     else addItem(pack, k, v);
   }
   return {
-    version: 3, ...newProgress(bg.skills), ...fishing, slot, name, gender, background: bg.id, headStart: bg.skills,
+    version: 4, ...newProgress(bg.skills), ...fishing, ...newHunting(), slot, name, gender, background: bg.id, headStart: bg.skills,
     silver: START_SILVER + bg.silver, pack,
     location: 'hf_docks', visited: ['hf_docks'],
     home: { plot: null, tent: false, lockbox: false, storage: {}, silver: 0 },
@@ -219,12 +224,13 @@ export function tick(st) {
     ev.push('changed');
   }
   if (fishTick(st, t)) ev.push('bite');
+  if (huntTick(st, t)) ev.push('found');
   // Only time spent playing counts here, so nothing hurts you while you're away.
   const dt = Math.max(0, Math.min(60000, t - (st.lastTick || t)));
   st.lastTick = t;
   st.restedMs = Math.max(0, st.restedMs - dt);
   if (weatherHarm(st, dt)) ev.push(st.health <= 0 ? 'died' : 'changed');
-  if (st.health <= 0) die(st);
+  if (st.health <= 0) die(st, weatherAt(regionOf(st.travel ? st.travel.to : st.location)));
   for (const p of st.packs.filter(p => t >= p.expires)) {
     say(st, `The pack you dropped at ${place(p.place).name} is gone. Someone took it.`);
     ev.push('changed');
@@ -334,32 +340,36 @@ export function storePrice(st, item) {
 }
 const cheaper = (st) => 1 - 0.2 * skill(st, 'haggling') / 100;
 export const vehiclePrice = (st, k) => Math.ceil(VEHICLES[k].price * cheaper(st));
-export const sellPrice = (st, item) => Math.floor(ITEMS[item].price * SELL_RATE * (1 + 0.2 * skill(st, 'haggling') / 100));
+const payRate = (st, item) => ITEMS[item].price * SELL_RATE * (1 + 0.2 * skill(st, 'haggling') / 100) * (ITEMS[item].hide ? HIDE_BONUS[place(st.location).town] || 1 : 1);
+export const sellPrice = (st, item, n = 1) => Math.floor(payRate(st, item) * n + 1e-9);
 export const storeStock = () => STORE_STOCK;
 
 export function buy(st, item) {
   const p = storePrice(st, item);
   if (st.silver < p) { say(st, `That costs ${p} silver, and you don't have enough.`); return false; }
-  const bait = ITEMS[item].bait;
-  if (!bait && !room(st)) { say(st, FULL); return false; }
+  const { bait, ammo } = ITEMS[item];
+  if (!bait && !ammo && room(st) < space(item)) { say(st, FULL); return false; }
   st.silver -= p;
-  if (bait) addItem(st.bait, bait[0], bait[1]); else addItem(st.pack, item);
+  if (bait) addItem(st.bait, bait[0], bait[1]);
+  else if (ammo) addItem(st.ammo, ammo[0], ammo[1]);
+  else addItem(st.pack, item);
   useSkill(st, 'haggling');
   return true;
 }
-export function sell(st, item) {
-  if (!has(st, item) || ITEMS[item].noSell) return false;
-  st.silver += sellPrice(st, item); addItem(st.pack, item, -1);
+export function sell(st, item, n = 1) {
+  if (n < 1 || !has(st, item, n) || ITEMS[item].noSell) return false;
+  st.silver += sellPrice(st, item, n); addItem(st.pack, item, -n);
   useSkill(st, 'haggling');
   return true;
 }
 
-// Everything from the water in your pack, sold together.
-export const fishValue = (st) => Math.floor(Object.entries(st.pack).reduce((n, [k, q]) => n + (ITEMS[k].fish ? ITEMS[k].price * q : 0), 0) * SELL_RATE * (1 + 0.2 * skill(st, 'haggling') / 100));
-export function sellFish(st) {
-  const got = fishValue(st);
+// All your fish, or all your meat and hides, sold together. What's in your saddlebags counts if your horse is with you.
+const sellBags = (st) => withYou(st, 'horse') ? [st.pack, st.saddleBag] : [st.pack];
+export const allValue = (st, kind) => Math.floor(sellBags(st).reduce((sum, bag) => sum + Object.entries(bag).reduce((n, [k, q]) => n + (ITEMS[k][kind] ? payRate(st, k) * q : 0), 0), 0) + 1e-9);
+export function sellAll(st, kind) {
+  const got = allValue(st, kind);
   if (!got) return 0;
-  for (const k of Object.keys(st.pack)) if (ITEMS[k].fish) delete st.pack[k];
+  for (const bag of sellBags(st)) for (const k of Object.keys(bag)) if (ITEMS[k][kind]) delete bag[k];
   st.silver += got;
   useSkill(st, 'haggling');
   return got;
@@ -389,7 +399,7 @@ export function store(st, item, n = 1) {
 }
 export function retrieve(st, item, n = 1) {
   if (!isHome(st) || !st.home.lockbox || (st.home.storage[item] || 0) < n) return false;
-  if (room(st) < n) { say(st, FULL); return false; }
+  if (room(st) < n * space(item)) { say(st, FULL); return false; }
   addItem(st.home.storage, item, -n); addItem(st.pack, item, n);
   return true;
 }
@@ -428,22 +438,41 @@ export function storeSilver(st, n) {
 
 // ───────── Carrying ─────────
 export const FULL = 'Your pack is full.';
-const count = (bag) => Object.entries(bag).reduce((n, [k, q]) => n + (k === 'clothes' ? 0 : q), 0);
-export const carried = (st) => count(st.pack) + st.jobs.length;
+export const space = (item) => (ITEMS[item] && ITEMS[item].space) || 1;
+const count = (bag) => Object.entries(bag).reduce((n, [k, q]) => n + (k === 'clothes' ? 0 : q * space(k)), 0);
+export const carried = (st) => count(st.pack) + st.jobs.length + TROPHY_SPACE * st.trophies.filter(t => !t.home).length;
 export const room = (st) => Math.max(0, PACK_ROOM - carried(st));
-export const carriageRoom = (st) => Math.max(0, CARRIAGE_ROOM - count(st.carriageBag));
-export const carriageHere = (st) => !st.travel && !!v(st, 'carriage') && (v(st, 'carriage').at === 'with' || v(st, 'carriage').at === st.location);
-export function load(st, item) {
-  if (!carriageHere(st) || !has(st, item) || item === 'clothes' || item === 'lockbox') return false;
-  if (!carriageRoom(st)) { say(st, 'Your carriage is full.'); return false; }
-  addItem(st.pack, item, -1); addItem(st.carriageBag, item);
-  return true;
+// Your carriage and your horse's saddlebags.
+export const HOLDS = {
+  carriage: { by: 'carriage', bag: 'carriageBag', room: CARRIAGE_ROOM, name: 'carriage', full: 'Your carriage is full.' },
+  saddle:   { by: 'horse', bag: 'saddleBag', room: SADDLE_ROOM, name: 'saddlebags', full: 'Your saddlebags are full.' },
+};
+export const holdRoom = (st, h) => Math.max(0, HOLDS[h].room - count(st[HOLDS[h].bag]));
+export const holdHere = (st, h) => { const x = v(st, HOLDS[h].by); return !st.travel && !!x && (x.at === 'with' || x.at === st.location); };
+// Move up to n of something in or out. Returns how many were moved.
+export function load(st, h, item, n = 1) {
+  if (!holdHere(st, h) || item === 'clothes' || item === 'lockbox') return 0;
+  const want = Math.min(n, st.pack[item] || 0), k = Math.min(want, Math.floor(holdRoom(st, h) / space(item)));
+  if (want && k < 1) say(st, HOLDS[h].full);
+  if (k < 1) return 0;
+  addItem(st.pack, item, -k); addItem(st[HOLDS[h].bag], item, k);
+  return k;
 }
-export function unload(st, item) {
-  if (!carriageHere(st) || !st.carriageBag[item]) return false;
-  if (!room(st)) { say(st, FULL); return false; }
-  addItem(st.carriageBag, item, -1); addItem(st.pack, item);
-  return true;
+export function unload(st, h, item, n = 1) {
+  if (!holdHere(st, h)) return 0;
+  const bag = st[HOLDS[h].bag], want = Math.min(n, bag[item] || 0), k = Math.min(want, Math.floor(room(st) / space(item)));
+  if (want && k < 1) say(st, FULL);
+  if (k < 1) return 0;
+  addItem(bag, item, -k); addItem(st.pack, item, k);
+  return k;
+}
+// Puts something in your pack, then in your saddlebags if your horse is here. Returns how many fit.
+export function stow(st, item, n) {
+  const a = Math.min(n, Math.floor(room(st) / space(item)));
+  if (a) addItem(st.pack, item, a);
+  const b = holdHere(st, 'saddle') ? Math.min(n - a, Math.floor(holdRoom(st, 'saddle') / space(item))) : 0;
+  if (b) addItem(st.saddleBag, item, b);
+  return a + b;
 }
 
 // ───────── Levels and skills ─────────
@@ -558,21 +587,22 @@ export function firstAid(st) {
 }
 
 // ───────── Death and the dropped pack ─────────
-function die(st) {
+// cause: the weather or the animal that did it.
+export function die(st, cause) {
   const t = now(), tr = st.travel;
   const where = tr ? ((t - tr.start) * 2 > tr.end - tr.start ? tr.to : tr.from) : st.location;
   const water = tr ? tr.kind === 'boat' : openWater(st.location);
-  const w = weatherAt(regionOf(tr ? tr.to : st.location));
 
   // Clothes and an unused lockbox stay with you; everything else drops.
   const items = { ...st.pack }, kept = {};
   for (const k of ['clothes', 'lockbox']) if (items[k]) { kept[k] = items[k]; delete items[k]; }
   const lawless = regionOf(where) === 'brokenlands';
-  const dropped = count(items) || st.silver || st.jobs.length || count(st.bait);
+  const trophies = st.trophies.filter(x => !x.home);
+  const dropped = count(items) || st.silver || st.jobs.length || count(st.bait) || count(st.ammo) || trophies.length;
   if (dropped) {
-    st.packs.push({ place: where, items, bait: st.bait, silver: st.silver, jobs: st.jobs, expires: t + (lawless ? PACK_LASTS_LAWLESS_MS : PACK_LASTS_MS) });
+    st.packs.push({ place: where, items, bait: st.bait, ammo: st.ammo, trophies, silver: st.silver, jobs: st.jobs, expires: t + (lawless ? PACK_LASTS_LAWLESS_MS : PACK_LASTS_MS) });
   }
-  st.pack = kept; st.silver = 0; st.jobs = []; st.bait = {}; st.fishing = null;
+  st.pack = kept; st.silver = 0; st.jobs = []; st.bait = {}; st.ammo = {}; st.trophies = st.trophies.filter(x => x.home); st.fishing = null; st.hunt = null;
 
   // Horse, carriage and boat find their own way back.
   const stables = Object.values(TOWNS).map(x => x.stable);
@@ -596,7 +626,7 @@ function die(st) {
   st.location = home ? st.home.plot : 'hf_inn';
   if (!st.visited.includes(st.location)) st.visited.push(st.location);
   st.health = healthMax(st);
-  say(st, `The ${w} is too much for you, and everything goes dark. You wake ${home ? 'in your tent' : 'at the Antler and Oar in Hearthford'}.` +
+  say(st, `The ${cause} is too much for you, and everything goes dark. You wake ${home ? 'in your tent' : 'at the Antler and Oar in Hearthford'}.` +
     (lost ? ` You lost ${lost} experience${down ? ` and dropped to level ${st.level}` : ''}.` : '') +
     (dropped ? ` Your pack is at ${place(where).name}. It will last ${lawless ? '1 hour' : '24 hours'} in real time.` : ''));
 }
@@ -609,12 +639,16 @@ export function pickUp(st) {
     st.silver += p.silver; p.silver = 0;
     for (const [k, n] of Object.entries(p.bait || {})) addItem(st.bait, k, n);
     p.bait = {};
+    for (const [k, n] of Object.entries(p.ammo || {})) addItem(st.ammo, k, n);
+    p.ammo = {};
+    p.trophies = p.trophies || [];
+    while (p.trophies.length && room(st) >= TROPHY_SPACE) st.trophies.push(p.trophies.shift());
     while (p.jobs.length && room(st)) st.jobs.push(p.jobs.shift());
     for (const k of Object.keys(p.items)) {
-      const n = Math.min(p.items[k], room(st));
+      const n = Math.min(p.items[k], Math.floor(room(st) / space(k)));
       if (n) { addItem(st.pack, k, n); addItem(p.items, k, -n); }
     }
-    if (p.jobs.length || count(p.items)) left = true; else p.expires = -1;
+    if (p.jobs.length || p.trophies.length || count(p.items)) left = true; else p.expires = -1;
   }
   st.packs = st.packs.filter(p => p.expires !== -1);
   return left;

@@ -1,6 +1,7 @@
 // Items, backgrounds, recipes and prices. Prices are in silver (100 silver = 1 gold).
 
 import { FISH } from './fish.js';
+import { ANIMALS, QUALITY } from './game.js';
 
 export const ITEMS = {
   canvas:         { name: 'Canvas', price: 10, desc: 'A heavy roll of waxed canvas.' },
@@ -16,6 +17,13 @@ export const ITEMS = {
   masters_rod:    { name: "Master's rod", price: 250, desc: 'The finest fishing rod in the Reach, light and strong.' },
   net:            { name: 'Fishing net', price: 40, desc: 'Set it in open water, and come back hours later.' },
   ice_auger:      { name: 'Ice auger', price: 25, desc: 'Drills a fishing hole through thick ice.' },
+  hunting_bow:    { name: 'Hunting bow', price: 40, desc: 'A short, quiet bow. Best inside 25 yards.' },
+  longbow:        { name: 'Longbow', price: 150, desc: 'A tall, strong bow. Best inside 35 yards.' },
+  musket:         { name: 'Musket', price: 120, desc: 'Hits hard, but not always where you aim. Best inside 45 yards. Loud.' },
+  rifle:          { name: 'Rifle', price: 400, desc: 'True and powerful. Best inside 80 yards. Loud.' },
+  // Ammunition goes in a pouch, not your pack.
+  arrows:         { name: '10 arrows', price: 5, desc: 'For any bow. You can often pick them up again.', ammo: ['arrow', 10] },
+  shots:          { name: '10 shots', price: 8, desc: 'Balls and powder for a musket or rifle.', ammo: ['shot', 10] },
   // Bait goes in your bait pouch, not your pack.
   worms:          { name: 'Tin of 10 worms', price: 2, desc: 'Worms packed in damp moss.', bait: ['worm', 10] },
   minnows:        { name: '10 minnows', price: 5, desc: 'Small silver baitfish.', bait: ['minnow', 10] },
@@ -27,9 +35,20 @@ export const ITEMS = {
   walking_staff:  { name: 'Walking staff', price: 2, desc: 'A sturdy staff of hickory, worn smooth by many miles.' },
 };
 for (const [id, f] of Object.entries(FISH)) ITEMS[`fish_${id}`] = { name: f.name, price: f.sell * 2, desc: `A fish worth about ${f.sell} silver.`, fish: true };
+// Hides and meat, in four qualities. space is how much of your pack each one fills.
+for (const [id, a] of Object.entries(ANIMALS)) QUALITY.forEach(([word, mult], q) => {
+  const worth = (v) => `Worth about ${Math.max(1, Math.round(v * mult))} silver.`;
+  if (a.hide) ITEMS[`hide_${id}_${q}`] = { name: `${word} ${a.name.toLowerCase()} hide`, price: a.hide[0] * mult * 2, desc: worth(a.hide[0]), space: a.hide[1], game: true, hide: true };
+  if (a.meat) ITEMS[`meat_${id}_${q}`] = { name: `${word} ${a.name.toLowerCase()} meat`, price: a.meat[1] * mult * 2, desc: worth(a.meat[1]), game: true };
+});
 
 // What every general store sells. Blackwater charges more.
-export const STORE_STOCK = ['canvas', 'tent_poles', 'rope', 'rations', 'fishing_rod', 'ash_rod', 'masters_rod', 'worms', 'minnows', 'lure', 'net', 'ice_auger'];
+export const STORE_STOCK = {
+  'camp supplies': ['canvas', 'tent_poles', 'rope', 'rations'],
+  'hunting gear': ['hunting_bow', 'longbow', 'musket', 'rifle', 'arrows', 'shots', 'skinning_knife', 'snare_wire'],
+  'fishing gear': ['fishing_rod', 'ash_rod', 'masters_rod', 'worms', 'minnows', 'lure', 'net', 'ice_auger'],
+};
+export const HIDE_BONUS = { pinehollow: 1.2 };   // towns that pay more for hides
 export const STORE_MARKUP = { blackwater: 1.5 };
 export const SELL_RATE = 0.5;
 

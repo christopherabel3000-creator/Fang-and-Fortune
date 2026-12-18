@@ -23,21 +23,27 @@ export const STEPS = [
     text: "\"Set your lockbox down inside the tent and put something in it. Whatever you keep at home stays safe, no matter what happens to you out there.\"" },
   { check: st => st.flags.rested && st.flags.settingsSeen,
     text: "\"Rest a while in your tent. And look over your settings, so the world reads and sounds the way you like it.\" Settings is under Menus." },
+  { next: 'Continue',
+    text: "\"One more thing. If you want to learn more about hunting, go and see Jory Vance at the trading post in Pinehollow. He'll lend you a bow and take you out for a basic lesson. I can't draw one myself anymore.\" He glances at his empty sleeve. " +
+      "\"Pinehollow's north, in the Thornwood. The coach from Hearthford Stables goes straight there for 4 silver. Or walk it: take the Old Mill Road, cross the toll bridge, and keep to the road north. And if fishing suits you better, I teach that myself, down at my docks.\"" },
   { next: 'Finish',
     text: "\"That's all I've got for you. When you're done for the day, come home before you leave the world. You'll start the next day better rested. " +
       "The Reach is yours now. If you want my advice, walk up to Shepherd's Rise and take a look at the land. And stay clear of Bear Hollow.\" He turns and walks back toward his docks." },
 ];
 
+// The step where Brannoc tells you about the hunting and fishing lessons. They're open from then on.
+export const LESSONS_STEP = STEPS.findIndex(s => s.text.includes('Jory Vance'));
+
 // What people say when you talk to them.
 export const LINES = {
-  brannoc: ["\"Keep your powder dry and your boots drier.\"", "\"Storms come fast on the water. Watch the sky.\"", "\"Bear Hollow? No. We're not talking about Bear Hollow.\"", "\"Shepherd's Rise has the best view in Greenvale. Go and see it.\""],
+  brannoc: ["\"Keep your powder dry and your boots drier.\"", "\"Storms come fast on the water. Watch the sky.\"", "\"Bear Hollow? No. We're not talking about Bear Hollow.\"", "\"Shepherd's Rise has the best view in Greenvale. Go and see it.\"", "\"Want to learn to hunt? Jory Vance, at the trading post in Pinehollow. The coach goes straight there.\""],
   hester: ["\"Canvas, rope, poles. Everything a settler needs, and fair prices.\"", "\"Pay up front. I don't run a tab for newcomers.\""],
   elias: ["\"Every claim in Greenvale goes through this ledger.\"", "\"Plots in other towns go through their own land agents.\""],
   garrick: ["\"Pull up a stool. The hearth's warm and the cider's cold.\"", "\"You hear all sorts by this fire.\""],
   wynn: ["\"A good horse'll carry you four times as fast as walking, and leave the coach behind.\"", "\"One silver a day keeps a horse fed and stabled.\""],
   sela: ["\"A canoe for the river and lakes. A sloop if you mean to brave the coast.\""],
   tilda: ["\"Millbrook's quiet, and we like it that way.\""],
-  jory: ["\"Furs, traps, snowshoes. And claims, if you're mad enough to live out here.\""],
+  jory: ["\"Furs, traps, snowshoes. And claims, if you're mad enough to live out here.\"", "\"I pay better for hides than anyone in the Reach. Bring me good ones.\""],
   mags: ["\"The lakes are calm, mostly. Mostly.\""],
   corin: ["\"Reedmere's small, but the river brings everything to us sooner or later.\""],
   odessa: ["\"Nothing leaves my harbor in a storm. Nothing.\""],

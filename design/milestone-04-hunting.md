@@ -1,6 +1,6 @@
 # Milestone 4: Hunting
 
-**Status:** Draft. Christopher approved the main decisions on Dec 17 2026. The points in "Still open" at the end need his answer before this is approved and building starts.
+**Status:** Approved by Christopher, Dec 18 2026. Built Dec 18 2026.
 
 ## 1. What this milestone delivers
 
@@ -19,7 +19,9 @@
 
 - Most wild places have game. Towns, home plots and open water don't.
 - "Look for tracks" under Here starts a hunt. The whole hunt happens in that one place.
+- A search takes 20 to 45 real seconds.
 - You find a sign: prints, droppings, broken branches or a call.
+- Beginners find mostly small game. Better trackers find more of the big animals.
 - Tracking skill decides how much you learn: the species, how fresh the trail is, its direction, and the animal's size.
 - You choose to follow the sign or look for another.
 - Following takes two to five short steps. The trail can go cold.
@@ -59,7 +61,7 @@ Ammunition goes in a pouch, like bait, and takes no pack space. It drops with yo
 
 ## 6. Snares
 
-Snare wire is set in a wild place and checked later, like a fishing net. It keeps working while you are logged off. It catches rabbits and hares.
+Snare wire is set in a wild place and checked later, like a fishing net. It keeps working while you are logged off. It catches rabbits and hares, so it can only be set where they live: Greenvale, the White Reach and the Brokenlands.
 
 ## 7. The animals
 
@@ -112,15 +114,15 @@ Hunting a place thins it out, and it recovers over three real days. You're told 
 
 ## 14. The lesson
 
-Jory offers an optional hunting lesson in Pinehollow and lends you a bow for it. Brannoc can't draw a bow anymore, so after the tutorial he points you to Jory.
+Jory offers an optional hunting lesson in Pinehollow and lends you a bow for it. It takes place in the trees behind the trading post. Jory lends you his knife too, and you keep what you take.
+
+Brannoc tells you about it in the tutorial, as its own step just before he says goodbye: if you want to learn more about hunting, see Jory at the trading post in Pinehollow. He explains how to get there by coach or on foot, and mentions his own fishing lesson at the docks. Both lessons are open from then on.
 
 ## 15. Sounds
 
 Generated in code: footsteps, a bowstring, a gunshot and rustling brush. Animal calls are described in words until real recordings are added.
 
-## 16. Still open
-
-Each of these has a proposal.
+## 16. Further details
 
 1. **Carrying big game.** A pack holds 40 spaces, so two moose nearly fill it, and carriages can't use trails. Your own horse carries 20 more spaces in saddlebags while it's with you. They're safe if you die, like a carriage's storage.
 2. **A knife for field dressing.** You need a skinning knife to dress anything larger than a rabbit or bird. Stores sell it for 8 silver. The Trapper's child already has one.
