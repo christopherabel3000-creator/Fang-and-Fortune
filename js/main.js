@@ -8,6 +8,7 @@ import { STEPS, LINES } from './tutorial.js';
 import { SKILLS, TRADES, TRAINERS, ARRIVES, BUILT, MAX_LEVEL, MAX_SKILL, RESTED_MS, PACK_ROOM, xpToNext } from './data/skills.js';
 import { FISH, SPOTS, LEGENDS, BAITS } from './data/fish.js';
 import { ANIMALS, WEAPONS, AMMO } from './data/game.js';
+import { NEWS } from './data/news.js';
 import * as W from './fishing.js';
 import * as H from './hunting.js';
 import * as G from './game.js';
@@ -49,7 +50,7 @@ G.setAnnouncer(announce);
 
 // ───────── Screens ─────────
 function show(screen) {
-  for (const id of ['title-screen', 'create-screen', 'game-screen']) $(id).hidden = id !== screen;
+  for (const id of ['title-screen', 'news-screen', 'create-screen', 'game-screen']) $(id).hidden = id !== screen;
 }
 
 function titleScreen() {
@@ -64,6 +65,26 @@ function titleScreen() {
   });
   $('slots').innerHTML = rows.join('');
   $('title-screen').querySelector('h1').focus();
+}
+
+// ───────── What's new ─────────
+const latestNews = NEWS[NEWS.length - 1].id;
+let newsThen = null;   // what Continue leads to
+// Shows updates after the given id, newest first.
+function newsScreen(after, title, done, then) {
+  newsThen = then;
+  show('news-screen');
+  $('news-title').textContent = title;
+  $('news-done').textContent = done;
+  $('news-body').innerHTML = NEWS.filter(n => n.id > after).reverse().map(n =>
+    `<h2>${esc(n.title)}</h2><p>${esc(n.date)}</p><ul>${n.points.map(p => li(esc(p))).join('')}</ul>`).join('');
+  $('news-title').focus();
+}
+function play(n) {
+  const seen = G.newsSeen();
+  const go = () => { G.markNews(latestNews); st = G.loadSlot(n); enterGame(false); };
+  if (seen !== null && seen < latestNews) newsScreen(seen, 'What\'s new since you last played', 'Continue to the game', go);
+  else go();
 }
 
 let createSlot = 1;
@@ -88,6 +109,8 @@ $('create-form').addEventListener('submit', (e) => {
   if (!name) { announce('Please enter a name.'); $('char-name').focus(); return; }
   const bg = document.querySelector('input[name=bg]:checked').value;
   const gender = document.querySelector('input[name=gender]:checked').value;
+  const seen = G.newsSeen();
+  G.markNews(seen === null ? latestNews : seen);   // a first-time player has nothing to catch up on
   st = G.newCharacter(createSlot, name, gender, bg, $('skip-tutorial').checked);
   G.say(st, `You step off the riverboat onto the Hearthford docks.`, { silent: true });
   G.saveState(st);
@@ -669,7 +692,9 @@ function afterAction() {
 function act(a, el) {
   const [cmd, x, y, z] = a.split(':'), rest = a.slice(cmd.length + 1);
   if (cmd === 'new') return createScreen(+x);
-  if (cmd === 'play') { st = G.loadSlot(+x); return enterGame(false); }
+  if (cmd === 'play') return play(+x);
+  if (cmd === 'news') return newsScreen(0, 'What\'s new', 'Back to the title screen', titleScreen);
+  if (cmd === 'newsdone') { if (newsThen) newsThen(); return; }
   if (cmd === 'del') {
     if (confirmDelete(+x)) { G.deleteSlot(+x); announce('Character deleted.'); titleScreen(); }
     return;

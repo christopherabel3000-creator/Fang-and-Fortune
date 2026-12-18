@@ -9,6 +9,7 @@ Christopher makes the creative decisions; Claude builds what is written down.
 3. **A milestone design is finished only when Christopher approves it.** Its status line reads `Approved`, and nothing in it is still open.
 4. **Claude builds exactly what the approved milestone design says.** If something comes up during building that the design doesn't cover and that affects how the game plays, looks, sounds or feels, Claude stops and asks rather than deciding. Purely technical choices that a player would never notice are Claude's to make.
 5. **Changes go back into the design.** If Christopher changes his mind later, the milestone design is updated first, then the code.
+6. **Every update tells players what's new.** Each milestone, and any other update players will notice, adds an entry to `js/data/news.js`. Returning players see everything added since they last played before they enter the world, and can read it all again from the title screen. Entries are short, and never give away secrets.
 
 ## 1. Concept
 

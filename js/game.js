@@ -29,6 +29,17 @@ export function saveState(st) {
   st.lastSeen = now();
   try { localStorage.setItem(SAVE_PREFIX + st.slot, JSON.stringify(st)); } catch (e) {}
 }
+// The last update this player has read about. Before that was remembered, their newest save tells us.
+const NEWS_KEY = 'fangfortune_news';
+export function newsSeen() {
+  try {
+    const n = parseInt(localStorage.getItem(NEWS_KEY), 10);
+    if (n >= 0) return n;
+    const versions = [1, 2, 3].map(i => { try { return JSON.parse(localStorage.getItem(SAVE_PREFIX + i)).version || 0; } catch (e) { return 0; } });
+    return Math.max(...versions) || null;   // null: never played
+  } catch (e) { return null; }
+}
+export function markNews(id) { try { localStorage.setItem(NEWS_KEY, String(id)); } catch (e) {} }
 export function deleteSlot(n) { try { localStorage.removeItem(SAVE_PREFIX + n); } catch (e) {} }
 export function tutorialDoneOnce() { try { return localStorage.getItem(ONCE_KEY) === '1'; } catch (e) { return false; } }
 export function markTutorialOnce() { try { localStorage.setItem(ONCE_KEY, '1'); } catch (e) {} }

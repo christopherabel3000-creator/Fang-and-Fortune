@@ -1,0 +1,30 @@
+// What's new, oldest first. Add an entry here with every update players will notice, and give it the next id.
+// Never change an id: the game remembers the last one each player has seen.
+// Keep secrets out: no legendary fish locations, for example.
+export const NEWS = [
+  { id: 1, date: 'December 16, 2026', title: 'The world opens', points: [
+    'Explore seven regions and ten towns on foot, by horse, by coach or by boat.',
+    'Claim a plot of land and pitch your tent.',
+  ] },
+  { id: 2, date: 'December 16, 2026', title: 'Levels, skills and danger', points: [
+    'Gain experience and levels, and spend practices with trainers in towns. Trainers also sell extra lessons.',
+    'Take delivery jobs from the notice board in any town.',
+    'Storms and blizzards now hurt you in the wild. Make camp to stay safe.',
+    'If you die, your pack stays where you fell, so go back for it.',
+  ] },
+  { id: 3, date: 'December 16, 2026', title: 'Fishing', points: [
+    'Catch 25 kinds of fish with rods and nets, or through the ice.',
+    'Listen at inns and taverns for clues about seven legendary fish.',
+    'New to it? Brannoc gives a free fishing lesson at Hearthford Docks.',
+  ] },
+  { id: 4, date: 'December 18, 2026', title: 'Hunting', points: [
+    'Track, stalk and shoot 29 kinds of animal, with bows or guns. Some of them fight back.',
+    'Dress your kills, sell meat and hides, and hang trophies at home.',
+    'Set snares for rabbits and hares.',
+    'Your own horse now has saddlebags.',
+    'New to it? Jory Vance gives a free hunting lesson at the Pinehollow Trading Post.',
+  ] },
+  { id: 5, date: 'December 18, 2026', title: 'Update notes', points: [
+    'After each update, you\'ll see what has been added since you last played. You can read it again from the title screen.',
+  ] },
+];
