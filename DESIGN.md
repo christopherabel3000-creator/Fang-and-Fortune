@@ -72,7 +72,7 @@ The game starts single-player and is designed to grow into one large shared worl
 - **Stalking:** wind direction, noise and cover decide how close you get.
 - **The shot:** timing and placement lead to a clean kill, a wounded animal to trail, or (with dangerous animals) an attack.
 - **Field dressing:** skill sets the quality of hide, meat and trophy. Trophies are scored; records earn reputation and contest points.
-- **Combat:** rounds every few seconds, choosing attacks, defense, items or retreat. Dangerous animals, legendary beasts, bandit camps, wanted outlaws. Weapons and armor matter.
+- **Combat:** turns with no timer, choosing attacks, defense, items or retreat. Dangerous animals, legendary beasts, bandit camps, wanted outlaws. Weapons and armor matter.
 - **Legendary beasts:** rare named animals in each region, found through rumors.
 - **Companion dog:** helps you track and improves over time.
 

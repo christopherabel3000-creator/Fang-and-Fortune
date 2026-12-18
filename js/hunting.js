@@ -4,6 +4,8 @@ import { ITEMS } from './data/items.js';
 import { ANIMALS, FAVORED, HIDDEN, WEAPONS, AMMO, QUALITY, GAME_XP, DANGER_XP, KILL_LOWERS, WILD_RECOVERY_MS, CARCASS_MIN, SNARE_MIN, MAX_SNARES, TROPHY_SPACE } from './data/game.js';
 import { now, calendar, gameMinToMs } from './time.js';
 import { weatherAt } from './weather.js';
+import * as C from './combat.js';
+import { PALE } from './data/combat.js';
 import * as G from './game.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -28,7 +30,7 @@ export function weaponOf(st) {
   const mine = weaponsOf(st);
   return mine.includes(st.weapon) ? st.weapon : mine.find(k => st.ammo[WEAPONS[k].ammo]) || mine[0] || null;
 }
-const ammoLeft = (st) => learning(st) ? 9 : st.ammo[WEAPONS[weaponOf(st)].ammo] || 0;
+const ammoLeft = (st) => learning(st) ? 9 : weaponOf(st) ? st.ammo[WEAPONS[weaponOf(st)].ammo] || 0 : 0;
 const weaponSkill = (st) => sk(st, WEAPONS[weaponOf(st)].ammo === 'arrow' ? 'archery' : 'firearms');
 const isGun = (st) => WEAPONS[weaponOf(st)].ammo === 'shot';
 export function cantHunt(st) {
@@ -74,9 +76,9 @@ export function around(st) {
 // ───────── Looking for tracks ─────────
 const idle = (st, text) => ({ phase: 'idle', text, lesson: learning(st) });
 export function openHunt(st) { if (!st.hunt) st.hunt = { phase: 'idle', text: 'You study the ground around you.' }; }
-// Ends the hunt. Returns false if something is charging you.
+// Ends the hunt. Returns false if it has turned into a fight.
 export function stopHunt(st) {
-  if (st.hunt && st.hunt.phase === 'charge') return false;
+  if (st.hunt && st.hunt.phase === 'fight') return false;
   st.hunt = null;
   return true;
 }
@@ -98,6 +100,7 @@ export function huntTick(st, t) {
   for (const k of st.kills.filter(k => t >= k.expires && !(h && h.kill === k.id))) st.kills = st.kills.filter(x => x !== k);
   if (!h || h.phase !== 'search' || t < h.at) return false;
   const w = weather(st);
+  if (h.pale) return findPale(st);
   if (!h.lesson && roll((1 - wild(st)) * 0.8 + (['storm', 'blizzard'].includes(w) ? 0.55 : 0.1))) {
     st.hunt = idle(st, `You find no fresh tracks. ${['storm', 'blizzard'].includes(w) ? `The animals are lying low in the ${w}.` : scarceHere(st)}`.trim());
     return true;
@@ -142,7 +145,8 @@ const ALERT = ['calm', 'listening', 'nervous', 'about to run'];
 export const alertLevel = (n) => n < 25 ? 0 : n < 50 ? 1 : n < 78 ? 2 : 3;
 const WIND = { toward: 'blowing toward it', across: 'blowing across you', away: 'in your face' };
 const yards = (h) => h.far < 30 ? Math.max(5, Math.round(h.far)) : Math.round(h.far / 5) * 5;
-const stalkText = (h) => `The ${low(h.id)} is ${yards(h)} yards away, ${ALERT[alertLevel(h.alert)]}${h.feeding && h.alert < 50 ? ' and feeding' : ''}. The wind is ${WIND[h.wind]}.`;
+const beastName = (h) => h.pale ? 'white elk' : low(h.id);
+const stalkText = (h) => `The ${beastName(h)} is ${yards(h)} yards away, ${ALERT[alertLevel(h.alert)]}${h.feeding && h.alert < 50 ? ' and feeding' : ''}. The wind is ${WIND[h.wind]}.`;
 
 function startStalk(st) {
   const h = st.hunt, a = ANIMALS[h.id];
@@ -160,10 +164,12 @@ export function stalk(st, how) {
   const a = ANIMALS[h.id], w = weather(st), s = sk(st, 'stalking'), dry = calendar().season === 'Autumn' && !['rain', 'storm'].includes(w);
   const hidden = HIDDEN.includes(st.location) ? 0.3 : 1, near = h.far < 30 ? 1.5 : h.far < 70 ? 1.1 : 0.7;
   const ears = ['rain', 'storm'].includes(w) ? 0.5 : ['snow', 'fog'].includes(w) ? 0.8 : dry ? 1.3 : 1;
-  const ease = (1.1 - 0.75 * s) * a.wary * near * hidden * (h.lesson ? 0.5 : 1);
+  const ease = (1.1 - 0.75 * s) * (h.pale ? 7.5 - 1.5 * s : a.wary) * near * hidden * (h.lesson ? 0.5 : 1) * C.noise(st);
   const noise = { creep: 6, walk: 20, circle: 9, wait: 0 }[how] * ears * (h.feeding ? 0.6 : 1);
   const scent = { toward: 11, across: 2, away: 0 }[h.wind] * (how === 'circle' ? 0.5 : 1);
-  h.alert = Math.max(0, h.alert + (noise + scent) * ease * rnd(0.6, 1.4) - (how === 'wait' ? 16 : how === 'creep' ? 1 : 0));
+  h.alert = Math.max(0, h.alert + (noise + scent) * ease * rnd(0.6, 1.4) - (how === 'wait' ? (h.pale ? 9 : 16) : how === 'creep' ? 1 : 0));
+  if (h.pale && how !== 'circle' && roll(0.16)) h.far = Math.min(160, h.far * 1.35);   // he never stays still for long
+  if (h.pale) { h.wariness = (h.wariness || 0) + 2.5; h.alert = Math.max(h.alert, h.wariness); }   // and he grows more wary the longer you take
   if (how === 'creep') h.far *= 0.74;
   if (how === 'walk') h.far *= 0.52;
   if (how === 'circle') h.wind = h.wind === 'toward' ? (roll(0.6 + 0.3 * s) ? 'away' : 'across') : 'away';
@@ -178,6 +184,7 @@ export function stalk(st, how) {
 // The animal knows you're there.
 function flush(st) {
   const h = st.hunt, a = ANIMALS[h.id];
+  if (h.pale) { st.hunt = idle(st, 'The white elk lifts his head, looks straight at you, and is gone between the trees.'); return true; }
   if (a.danger && h.far < 35 && roll(0.45)) return startCharge(st, false, `The ${low(h.id)} turns on you and charges!`);
   st.hunt = idle(st, `The ${low(h.id)} ${a.print === 'bird' ? 'takes off' : 'bolts'}, and it's gone.`);
   return true;
@@ -199,7 +206,7 @@ export function chanceWord(st, aim) {
 }
 export function aim(st) {
   if (!st.hunt || st.hunt.phase !== 'stalk') return false;
-  if (!ammoLeft(st)) { st.hunt = idle(st, cantHunt(st)); return true; }
+  if (cantHunt(st)) { st.hunt.text = `${cantHunt(st)} ${stalkText(st.hunt)}`; return true; }
   st.hunt.phase = 'aim';
   st.hunt.text = `You take aim. ${stalkText(st.hunt)}`;
   return true;
@@ -236,12 +243,13 @@ export function shoot(st, where) {
   const arrow = spend(st);
   G.useSkill(st, gun ? 'firearms' : 'archery');
   if (!roll(hit)) {
-    h.alert += gun ? 100 : rnd(25, 80);
+    h.alert += gun || h.pale ? 100 : rnd(25, 80);
     if (h.alert >= 100) { flush(st); st.hunt.text = `You miss.${arrow} ${st.hunt.text}`; st.hunt.last = h.last; return true; }
     h.phase = 'stalk';
     h.text = `You miss, but it hasn't seen you.${arrow} ${stalkText(h)}`;
     return true;
   }
+  if (h.pale) return endPale(st, true);
   if (roll(kill)) return killed(st, h.id, h.size, where === 'head', `A clean kill.${arrow}`);
   if (a.danger && h.far < 60 && roll(0.55)) { startCharge(st, true, `You wound the ${name}, and it charges!`); st.hunt.last = h.last; return true; }
   st.hunt = { phase: 'blood', id: h.id, size: h.size, steps: 1 + Math.floor(rnd(0, 2.5)), waited: 0, last: h.last, lesson: h.lesson,
@@ -267,45 +275,41 @@ export function trailBlood(st, how) {
 }
 
 // ───────── A charge ─────────
+// The animal turns on you, and the hunt becomes a fight.
 function startCharge(st, wounded, text) {
   const h = st.hunt;
-  st.hunt = { phase: 'charge', id: h.id, size: h.size, wounded, far: 15, alert: 0, spent: !!wounded && isGun(st), text, last: h.last };
+  st.hunt = { phase: 'fight', id: h.id, size: h.size, last: h.last };
+  C.animalFight(st, h.id, wounded, text);
   return true;
 }
-export const canSnap = (st) => !!st.hunt && st.hunt.phase === 'charge' && !st.hunt.spent && ammoLeft(st) > 0;
-
-// Your choices: shoot, stand or back. Returns 'died' if it kills you.
-export function face(st, how) {
+// Called when that fight ends.
+export function fightOver(st, dead, said) {
   const h = st.hunt;
-  if (!h || h.phase !== 'charge' || !['shoot', 'stand', 'back'].includes(how)) return false;
-  const a = ANIMALS[h.id], name = low(h.id);
-  h.last = null;
-  let said = '';
-  if (how === 'shoot') {
-    if (!canSnap(st)) return false;
-    const gun = isGun(st), dud = misfires(st);
-    h.last = dud ? 'click' : gun ? 'gun' : 'bow';
-    const { hit, kill } = odds(st, 'chest', true);
-    spend(st);
-    if (gun) h.spent = true;
-    G.useSkill(st, gun ? 'firearms' : 'archery');
-    if (!dud && roll(hit)) {
-      if (roll(Math.min(0.97, kill + (h.wounded ? 0.25 : 0)))) return killed(st, h.id, h.size, false, `You drop the ${name} as it comes at you.`);
-      h.wounded = true;
-      said = 'You hit it, but it keeps coming. ';
-    } else said = dud ? 'Wet powder. It doesn\'t fire. ' : 'You miss. ';
-  } else if (roll(how === 'stand' ? (h.wounded ? 0.3 : 0.55) : (h.wounded ? 0.25 : 0.45))) {
-    st.hunt = idle(st, how === 'stand' ? `You hold your ground. The ${name} stops short, turns and goes.` : `You back away slowly. The ${name} lets you go.`);
-    return true;
-  } else if (h.spent) h.spent = false;   // time to reload
-  const harm = Math.round(rnd(...a.danger));
-  st.health = Math.max(0, st.health - harm);
-  if (st.health <= 0) { G.die(st, name); return 'died'; }
-  if (roll(h.wounded ? 0.4 : 0.6)) {
-    st.hunt = { ...idle(st, `${said}The ${name} hits you for ${harm} health, then runs off. You have ${Math.ceil(st.health)} left.`), last: h.last };
-    return true;
-  }
-  h.text = `${said}The ${name} hits you for ${harm} health and turns to charge again. You have ${Math.ceil(st.health)} left.`;
+  if (dead && h) killed(st, h.id, h.size, false, said);
+  else st.hunt = idle(st, said);
+}
+
+// ───────── The white elk ─────────
+export const paleHere = (st) => !st.travel && st.location === PALE.place && st.beastClues.includes('pale') && !st.beasts.pale;
+export function lookForPale(st) {
+  if (!paleHere(st) || st.hunt) return false;
+  st.hunt = { phase: 'search', pale: true, at: now() + rnd(20, 40) * 1000, text: 'You search the edge of the trees for a flash of white.' };
+  return true;
+}
+function findPale(st) {
+  if (!roll(0.5 + 0.45 * sk(st, 'tracking'))) { st.hunt = idle(st, 'You find one white hair caught on a thorn, and nothing else. Keep looking.'); return true; }
+  st.hunt = { phase: 'stalk', pale: true, id: 'elk', size: 1, wind: roll(0.5) ? 'across' : 'away', far: 150, alert: rnd(0, 10), feeding: true };
+  st.hunt.text = `There he is, white as snow against the pines. ${stalkText(st.hunt)}`;
+  return true;
+}
+export const canSpare = (st) => !!st.hunt && !!st.hunt.pale && ['stalk', 'aim'].includes(st.hunt.phase) && st.hunt.far <= 30;
+export const spare = (st) => canSpare(st) && endPale(st, false);
+function endPale(st, shot) {
+  const last = st.hunt.last;
+  st.beasts.pale = { t: now(), spared: !shot };
+  const xp = G.gainXp(st, shot ? PALE.xpShot : PALE.xpSpared);
+  st.hunt = { ...idle(st, shot ? `Your shot is true. The Pale Crown falls without a sound. You take a trophy and his hide. ${xp} experience.` :
+    `You lower your hands. The Pale Crown looks at you for a long moment, close enough to hear him breathe. Then he walks into the trees. ${xp} experience.`), last };
   return true;
 }
 
@@ -326,7 +330,7 @@ function killed(st, id, size, spoiled, how) {
 
 export const killsHere = (st) => st.travel ? [] : st.kills.filter(k => k.place === st.location && now() < k.expires);
 export function backToKill(st, id) {
-  if (!killsHere(st).some(k => k.id === id) || (st.hunt && st.hunt.phase === 'charge')) return false;
+  if (!killsHere(st).some(k => k.id === id) || (st.hunt && st.hunt.phase === 'fight')) return false;
   st.hunt = { phase: 'dress', kill: id, text: 'You come back to your kill.' };
   return true;
 }

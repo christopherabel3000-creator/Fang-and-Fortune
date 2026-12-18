@@ -21,6 +21,8 @@ export const ITEMS = {
   longbow:        { name: 'Longbow', price: 150, desc: 'A tall, strong bow. Best inside 35 yards.' },
   musket:         { name: 'Musket', price: 120, desc: 'Hits hard, but not always where you aim. Best inside 45 yards. Loud.' },
   rifle:          { name: 'Rifle', price: 400, desc: 'True and powerful. Best inside 80 yards. Loud.' },
+  brannocs_bow:   { name: "Brannoc's bow", price: 0, desc: 'A dark yew bow, polished by one man\'s hands. Best inside 45 yards.', noSell: true },
+  pistol:         { name: 'Pistol', price: 90, desc: 'One shot in each fight. Uses the same shots as a musket.' },
   // Ammunition goes in a pouch, not your pack.
   arrows:         { name: '10 arrows', price: 5, desc: 'For any bow. You can often pick them up again.', ammo: ['arrow', 10] },
   shots:          { name: '10 shots', price: 8, desc: 'Balls and powder for a musket or rifle.', ammo: ['shot', 10] },
@@ -31,7 +33,18 @@ export const ITEMS = {
   hoe:            { name: 'Hoe', price: 6, desc: 'A well-worn garden hoe.' },
   seed_pouch:     { name: 'Pouch of seeds', price: 4, desc: 'A mix of vegetable seeds.' },
   short_sword:    { name: 'Short sword', price: 20, desc: 'A plain, reliable blade.' },
-  leather_jerkin: { name: 'Leather jerkin', price: 15, desc: 'A sleeveless jacket of thick leather.' },
+  leather_jerkin: { name: 'Leather jerkin', price: 15, desc: 'Light armor. Stops a little of the harm.' },
+  hatchet:        { name: 'Hatchet', price: 35, desc: 'Made for heavy strikes.' },
+  spear:          { name: 'Spear', price: 80, desc: 'Strikes first as an enemy closes in. Takes both hands.' },
+  long_sword:     { name: 'Long sword', price: 200, desc: 'A fine blade, good at everything.' },
+  war_hammer:     { name: 'War hammer', price: 250, desc: 'Heavy strikes that ignore armor. Takes both hands.' },
+  padded_coat:    { name: 'Padded coat', price: 50, desc: 'Thick quilted armor. Stops about a fifth of the harm.' },
+  chain_shirt:    { name: 'Chain shirt', price: 250, desc: 'Stops about a third of the harm. Noisy when stalking.' },
+  steel_breastplate: { name: 'Steel breastplate', price: 700, desc: 'Stops nearly half of the harm. Very noisy, and slower to dodge in.' },
+  wooden_shield:  { name: 'Wooden shield', price: 30, desc: 'Helps you block.' },
+  iron_shield:    { name: 'Iron-rimmed shield', price: 120, desc: 'Helps you block, even heavy blows.' },
+  bandage:        { name: 'Bandage', price: 5, desc: 'Restores 20 health.' },
+  tonic:          { name: 'Tonic', price: 25, desc: 'A bitter brew. Restores 60 health.' },
   walking_staff:  { name: 'Walking staff', price: 2, desc: 'A sturdy staff of hickory, worn smooth by many miles.' },
 };
 for (const [id, f] of Object.entries(FISH)) ITEMS[`fish_${id}`] = { name: f.name, price: f.sell * 2, desc: `A fish worth about ${f.sell} silver.`, fish: true };
@@ -46,8 +59,12 @@ for (const [id, a] of Object.entries(ANIMALS)) QUALITY.forEach(([word, mult], q)
 export const STORE_STOCK = {
   'camp supplies': ['canvas', 'tent_poles', 'rope', 'rations'],
   'hunting gear': ['hunting_bow', 'longbow', 'musket', 'rifle', 'arrows', 'shots', 'skinning_knife', 'snare_wire'],
+  'weapons, armor and healing': ['short_sword', 'hatchet', 'spear', 'pistol', 'leather_jerkin', 'padded_coat', 'wooden_shield', 'bandage', 'tonic'],
   'fishing gear': ['fishing_rod', 'ash_rod', 'masters_rod', 'worms', 'minnows', 'lure', 'net', 'ice_auger'],
 };
+// The finest arms, sold only in some towns.
+export const FINE_ARMS = ['long_sword', 'war_hammer', 'chain_shirt', 'steel_breastplate', 'iron_shield'];
+export const FINE_ARMS_TOWNS = ['ironpass', 'blackwater'];
 export const HIDE_BONUS = { pinehollow: 1.2 };   // towns that pay more for hides
 export const STORE_MARKUP = { blackwater: 1.5 };
 export const SELL_RATE = 0.5;

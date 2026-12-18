@@ -9,7 +9,9 @@ import { SKILLS, TRADES, TRAINERS, ARRIVES, BUILT, MAX_LEVEL, MAX_SKILL, RESTED_
 import { FISH, SPOTS, LEGENDS, BAITS } from './data/fish.js';
 import { ANIMALS, WEAPONS, AMMO } from './data/game.js';
 import { NEWS } from './data/news.js';
+import { ARMOR, SHIELDS, HAND } from './data/combat.js';
 import * as W from './fishing.js';
+import * as C from './combat.js';
 import * as H from './hunting.js';
 import * as G from './game.js';
 
@@ -140,7 +142,8 @@ function enterGame(fresh) {
   if (!fresh && away > gameMinToMs(60)) G.say(st, `Welcome back, ${st.name}. ${durationText(away / gameMinToMs(1))} have passed in the Reach.`, { silent: true });
   noteWeather(true);
   render();
-  if (st.fishing) openPanel('fish', 'fish');
+  if (st.fight) openPanel('fight', null);
+  else if (st.fishing) openPanel('fish', 'fish');
   else if (st.hunt) openPanel('hunt', 'hunt');
   else if (!st.tutorial.done) $('h-guide').focus(); else $('h-loc').focus();
   G.saveState(st);
@@ -294,6 +297,11 @@ function buildHere(here) {
     if (net) here.push(li(`Your net is in the water. ${W.netWord(net)} ${btn('haulnet', 'Haul in your net')}`));
     else if (W.canNet(st)) here.push(li(btn('setnet', 'Set your net')));
   }
+  if (C.canSpar(st)) here.push(li(btn('lesson-fight', 'Take Garrick\'s sparring lesson')));
+  for (const b of C.bountiesHere(st)) here.push(li(btn(`outlaw:${b.id}`, `Look for ${esc(b.name)}`)));
+  if (C.campHere(st)) here.push(li(btn('raid', 'Watch the bandit camp')));
+  if (C.beastHere(st)) here.push(li(btn('beast', `Look for ${esc(C.beastInfo(C.beastHere(st)).name.replace(/^The /, 'the '))}`)));
+  if (H.paleHere(st)) here.push(li(btn('pale', 'Look for the white elk')));
   if (H.canLearn(st)) here.push(li(btn('lesson-hunt', 'Take Jory\'s hunting lesson')));
   if (H.gameHere(st)) {
     here.push(li(btn('hunt', 'Hunt here')));
@@ -310,7 +318,7 @@ function buildHere(here) {
       if (st.home.lockbox) here.push(li(btn('menu:lockbox', 'Open your lockbox')));
       here.push(li(btn('menu:hitch', 'Hitching post')));
       if (st.home.tent) here.push(li(btn('rest', 'Rest in your tent')));
-      if (st.home.tent && (st.trophies.length || Object.values(st.legends).some(l => l.kept))) here.push(li(btn('menu:trophies', 'Your trophies')));
+      if (st.home.tent && (st.trophies.length || Object.values(st.legends).some(l => l.kept) || Object.keys(st.beasts).length)) here.push(li(btn('menu:trophies', 'Your trophies')));
     } else {
       const town = Object.values(TOWNS).find(t => t.plots.includes(st.location));
       here.push(li(`This plot is ${st.home.plot === st.location ? 'yours' : `unclaimed. Claim it at the ${town ? town.name : ''} land office`}.`));
@@ -351,7 +359,8 @@ function openPanel(name, opener, arg = null) {
 }
 function closePanel() {
   if (panel === 'fish' && !W.stopFishing(st)) { announce(st.fishing.phase === 'fight' ? 'There\'s a fish on your line.' : 'Keep your catch or let it go first.'); return; }
-  if (panel === 'hunt' && !H.stopHunt(st)) { announce(`The ${ANIMALS[st.hunt.id].name.toLowerCase()} is charging you.`); return; }
+  if (panel === 'fight' && !C.leaveFight(st)) { announce(st.fight.phase === 'fight' ? 'You\'re in a fight.' : 'They\'re blocking your way.'); return; }
+  if (panel === 'hunt') H.stopHunt(st);
   panel = null;
   $('panel').hidden = true; $('game-main').hidden = false;
   sfx('close');
@@ -361,7 +370,7 @@ function closePanel() {
   (el || $('h-loc')).focus();
 }
 
-const TITLES = { hunt: 'Hunting', hunts: 'Hunting journal', trophies: 'Your trophies', saddle: 'Your saddlebags', fish: 'Fishing', journal: 'Fish journal', board: 'Notice board', carriage: 'Your carriage', inventory: 'Inventory', crafting: 'Crafting', map: 'Map', character: 'Character', settings: 'Settings', log: 'Message log',
+const TITLES = { fight: 'Fight', hunt: 'Hunting', hunts: 'Hunting journal', trophies: 'Your trophies', saddle: 'Your saddlebags', fish: 'Fishing', journal: 'Fish journal', board: 'Notice board', carriage: 'Your carriage', inventory: 'Inventory', crafting: 'Crafting', map: 'Map', character: 'Character', settings: 'Settings', log: 'Message log',
   store: 'General store', landoffice: 'Land office', stable: 'Stable', coach: 'The coach', boatwright: 'Boatwright', passage: 'Boat passage',
   lockbox: 'Your lockbox', hitch: 'Hitching post' };
 
@@ -438,6 +447,23 @@ function fishHappened(before) {
   if (moved && panel === 'fish') $('fish-line').focus();
 }
 
+function gearHTML() {
+  const hand = C.handOf(st), { armor, shield } = st.gear, name = (k) => ITEMS[k].name.toLowerCase();
+  return `<ul class="plain">${li(hand === 'fists' ? 'In your hand: nothing.' : `In your hand: ${name(hand)}.`)}
+    ${li(armor ? `Armor: ${name(armor)}. ${btn('takeoff:armor', `Take off ${name(armor)}`)}` : 'Armor: none.')}
+    ${li(shield ? `Shield: ${name(shield)}.${C.shieldOf(st) ? '' : ' It\'s on your back, since your weapon takes both hands.'} ${btn('takeoff:shield', `Take off ${name(shield)}`)}` : 'Shield: none.')}</ul>`;
+}
+
+function wantedHTML() {
+  const list = C.wanted(st), due = st.caught.reduce((n, c) => n + c.pay, 0), where = (b) => `${esc(PLACES[b.place].name)} in ${esc(REGIONS[PLACES[b.place].region].name)}`;
+  let html = '<h3>Wanted</h3>';
+  if (due) html += `<p>${btn('collect', `Collect ${moneyText(due)} in bounties`)}</p>`;
+  html += list.length ? `<ul class="plain">${list.map(b => li(`${esc(b.name)}, for ${b.crime}. Last seen at ${where(b)}. Pays ${moneyText(b.pay)}, or ${moneyText(Math.round(b.pay * 1.5))} alive. ${btn(`bounty:${b.id}`, `Take the bounty on ${esc(b.name)}`)}`)).join('')}</ul>` : '<p>Nobody new is wanted here today.</p>';
+  if (st.bounties.length) html += `<h3>Bounties you've taken</h3><ul class="plain">${st.bounties.map(b => li(`${esc(b.name)}, last seen at ${where(b)}. ${btn(`dropbounty:${b.id}`, `Give up on ${esc(b.name)}`)}`)).join('')}</ul>`;
+  const regions = [...new Set(C.camps(st).map(c => REGIONS[c.region].name))];
+  return html + (regions.length ? `<h3>Bandit camps</h3><p>Travelers report camps in ${regions.length > 1 ? `${regions.slice(0, -1).map(esc).join(', ')} and ${esc(regions[regions.length - 1])}` : esc(regions[0])}.</p>` : '');
+}
+
 const ammoText = () => Object.keys(AMMO).filter(a => st.ammo[a] > 0).map(a => `${st.ammo[a]} ${AMMO[a][st.ammo[a] === 1 ? 0 : 1]}`).join(', ') || 'None.';
 
 // What Jory says at each stage of his lesson.
@@ -467,10 +493,9 @@ function huntPanel() {
   }
   if (h.phase === 'sign') html += row(btn('track:follow', 'Follow it'), btn('look', 'Look for another'));
   if (h.phase === 'trail') html += row(btn('track:follow', 'Follow the trail'), h.faint && btn('track:search', 'Search the ground carefully'));
-  if (h.phase === 'stalk') html += row(btn('stalk:creep', 'Creep closer'), btn('stalk:walk', 'Walk closer'), btn('stalk:wait', 'Wait'), btn('stalk:circle', 'Circle around the wind')) + row(btn('aim', 'Take aim'));
-  if (h.phase === 'aim') html += row(...Object.keys(H.AIMS).map(a => btn(`shoot:${a}`, `${H.AIMS[a][0]}, ${H.chanceWord(st, a)} chance`)), btn('lower', 'Don\'t shoot yet'));
+  if (h.phase === 'stalk') html += row(btn('stalk:creep', 'Creep closer'), btn('stalk:walk', 'Walk closer'), btn('stalk:wait', 'Wait'), btn('stalk:circle', 'Circle around the wind')) + row(w && btn('aim', 'Take aim'), H.canSpare(st) && btn('spare', 'Let him go'));
+  if (h.phase === 'aim') html += row(...Object.keys(H.AIMS).map(a => btn(`shoot:${a}`, `${H.AIMS[a][0]}, ${H.chanceWord(st, a)} chance`)), btn('lower', 'Don\'t shoot yet'), H.canSpare(st) && btn('spare', 'Let him go'));
   if (h.phase === 'blood') html += row(btn('blood:follow', 'Follow the blood'), !h.waited && btn('blood:wait', 'Wait a while first'));
-  if (h.phase === 'charge') html += row(H.canSnap(st) && btn('face:shoot', 'Shoot'), btn('face:stand', 'Stand your ground'), btn('face:back', 'Back away')) + (h.spent ? `<p>Your ${WEAPONS[w].name} is empty. You need a moment to reload.</p>` : '');
   if (h.phase === 'dress') {
     const k = H.currentKill(st);
     if (!k) return html + '<p>There\'s nothing left of it.</p>';
@@ -486,8 +511,58 @@ function huntPanel() {
   return html;
 }
 
+// What Garrick says, by what he's about to do.
+const FIGHT_LESSON = {
+  closing: '"I\'m coming at you. Strike, or get ready to block."', heavy: '"Big swing coming. Don\'t stand there and take it. Dodge, and I\'ll be off balance."',
+  quick: '"That\'s a quick one. Block it."', guard: '"I\'m covered up. Quick strikes won\'t get through. Hit me hard."', open: '"Now! I\'m off balance. Give me a heavy strike."',
+};
+
+function fightPanel() {
+  const f = st.fight;
+  if (!f) return '<p>It\'s over.</p>';
+  let html = `<p id="fight-line" tabindex="-1">${esc(f.text)}</p>`;
+  const row = (...b) => `<p>${b.filter(Boolean).join(' ')}</p>`;
+  if (f.phase === 'search') html += row(btn('close', 'Stop looking'));
+  if (f.phase === 'over') html += row(btn('close', 'Go on'));
+  if (f.phase === 'meet') {
+    html += f.why === 'ambush' ? row(btn('meet:fight', 'Fight'), st.silver >= 4 && btn('meet:pay', `Pay them ${C.payoff(st)} silver`), btn('meet:run', 'Run'))
+      : row(btn('meet:sneak', 'Sneak up and strike first'), btn('meet:fight', 'Walk in and fight'), btn('close', 'Leave'));
+  }
+  if (f.phase === 'fight') {
+    const foe = f.foes[f.target] && f.foes[f.target].hp > 0 ? f.foes[f.target] : C.standing(f)[0], many = C.standing(f).length > 1, at = many ? ` at ${esc(foe.name)}` : '';
+    if (f.why === 'spar') html += `<p>Garrick: ${esc(FIGHT_LESSON[foe.intent] || FIGHT_LESSON.guard)}</p>`;
+    html += row(btn('strike2:quick', `Quick strike${at}`), btn('strike2:heavy', `Heavy strike${at}`), btn('strike2:block', 'Block'), btn('strike2:dodge', 'Dodge'));
+    const shots = C.shotsNow(st), cures = C.curesNow(st);
+    if (shots.length) html += row(...shots.map(k => btn(`strike2:shoot:${k}`, `Shoot your ${ITEMS[k].name.toLowerCase().replace('brannoc', 'Brannoc')}${at}`)));
+    if (cures.length) html += row(...cures.map(k => btn(`strike2:cure:${k}`, `Use a ${k}, ${st.pack[k]} left`)));
+    html += row(btn('strike2:retreat', f.why === 'spar' ? 'Stop the lesson' : 'Retreat'));
+    html += `<h3>How it stands</h3><ul class="plain">${li(`You: ${Math.ceil(st.health)} of ${G.healthMax(st)} health, ${C.tiredWord(f)}.`)}${f.foes.map((x, i) => x.hp > 0 ? li(`${esc(x.name[0].toUpperCase() + x.name.slice(1))}: ${C.condition(x)}. ${many ? (x === foe ? 'Your target.' : btn(`target:${i}`, `Attack ${esc(x.name)} instead`)) : ''}`) : '').join('')}</ul>`;
+  }
+  return html;
+}
+
+// Shows whatever the last action led to: the fight, the hunt it came from, or the same stage again.
+function fightHappened(before) {
+  if (!st.fight) {
+    if (st.hunt) { openPanel('hunt', 'hunt'); G.say(st, st.hunt.text, { silent: true }); $('hunt-line').focus(); } else closePanel();
+    return;
+  }
+  const f = st.fight, moved = f.phase !== before;
+  if (panel !== 'fight') openPanel('fight', null);
+  if (f.phase === 'over') G.say(st, f.text, { silent: true });
+  else if (!moved) announce(f.said || f.text);
+  afterAction();
+  if (moved) $('fight-line').focus();
+}
+
 // Like fishHappened: a new stage moves focus to what happened, and within a stage it's just spoken.
 function huntHappened(before) {
+  if (st.fight) {
+    const shot = { gun: 'gun', bow: 'bow' }[st.hunt.last];
+    if (shot) sfx(shot);
+    st.hunt.last = null;
+    return fightHappened(before);
+  }
   const h = st.hunt, moved = h.phase !== before || ['idle', 'sign'].includes(h.phase);
   const snd = { gun: 'gun', bow: 'bow', click: 'click' }[h.last];
   if (snd) { sfx(snd); h.last = null; }
@@ -506,6 +581,7 @@ function youDied() {
 }
 
 const PANELS = {
+  fight: fightPanel,
   hunt: huntPanel,
 
   hunts: () => {
@@ -515,6 +591,9 @@ const PANELS = {
       html += `<h3>${esc(r.name)}</h3><ul>` + ids.filter(id => ANIMALS[id].regions.includes(rid)).map(id => {
         const j = st.hunted[id];
         return li(j ? `${ANIMALS[id].name}: ${j.n} taken.${j.best ? ` Best trophy score ${j.best}.` : ''}` : `${ANIMALS[id].name}: undiscovered.`);
+      }).join('') + C.beastsIn(rid).map(k => {
+        const b = C.beastInfo(k), done = st.beasts[k];
+        return li(done ? `${esc(b.name)}: ${done.spared ? 'found, and let go' : 'beaten'}.` : st.beastClues.includes(k) ? `${esc(b.name)}: you've heard this. "${esc(b.clue)}"` : 'A legendary beast: you haven\'t heard of it yet.');
       }).join('') + '</ul>';
     }
     return html;
@@ -522,9 +601,10 @@ const PANELS = {
 
   trophies: () => {
     const fish = Object.keys(st.legends).filter(k => st.legends[k].kept).map(k => li(`${LEGENDS[k].name}, ${W.weightText(LEGENDS[k].lb)}.`));
+    const beasts = Object.keys(st.beasts).filter(k => !st.beasts[k].spared).map(C.beastInfo);
     const row = (t, i) => li(`${H.trophyName(t)}. ${t.home ? btn(`unhang:${i}`, `Take down the ${H.trophyName(t).toLowerCase()}`) : btn(`hang:${i}`, `Hang the ${H.trophyName(t).toLowerCase()}`)}`);
-    const up = st.trophies.map((t, i) => t.home ? row(t, i) : '').join('') + fish.join(''), down = st.trophies.map((t, i) => t.home ? '' : row(t, i)).join('');
-    return `<h3>On show in your tent</h3>${up ? `<ul class="plain">${up}</ul>` : '<p>None yet.</p>'}<h3>With you</h3>${down ? `<ul class="plain">${down}</ul>` : '<p>None.</p>'}`;
+    const up = st.trophies.map((t, i) => t.home ? row(t, i) : '').join('') + fish.join('') + beasts.map(b => li(`${esc(b.name)}.`)).join(''), down = st.trophies.map((t, i) => t.home ? '' : row(t, i)).join('');
+    return `<h3>On show in your tent</h3>${up ? `<ul class="plain">${up}</ul>` : '<p>None yet.</p>'}<h3>With you</h3>${down ? `<ul class="plain">${down}</ul>` : '<p>None.</p>'}${beasts.length ? `<h3>Kept for crafting</h3><ul>${beasts.map(b => li(`${esc(b.relic[0])}. ${esc(b.relic[1])}`)).join('')}</ul>` : ''}`;
   },
 
   saddle: () => holdPanel('saddle'),
@@ -545,15 +625,15 @@ const PANELS = {
     return html;
   },
 
-  inventory: () => `<p>Money: ${moneyText(st.silver)}.</p><h3>Your pack, ${G.carried(st)} of ${PACK_ROOM} spaces</h3>${itemList(st.pack)}
+  inventory: () => `<p>Money: ${moneyText(st.silver)}.</p><h3>Worn and held</h3>${gearHTML()}<h3>Your pack, ${G.carried(st)} of ${PACK_ROOM} spaces</h3>${itemList(st.pack, k => ARMOR[k] || SHIELDS[k] ? btn(`wear:${k}`, `Put on ${ITEMS[k].name.toLowerCase()}`) : HAND[k] && C.handOf(st) !== k ? btn(`hold:${k}`, `Hold ${ITEMS[k].name.toLowerCase()}`) : '')}
     ${st.trophies.some(t => !t.home) ? `<h3>Trophies, 2 spaces each</h3><ul>${st.trophies.filter(t => !t.home).map(t => li(`${H.trophyName(t)}.`)).join('')}</ul>` : ''}
     <h3>Bait</h3><p>${baitText()}</p><h3>Ammunition</h3><p>${ammoText()}</p>
     <h3>Parcels to deliver</h3>${st.jobs.length ? `<ul class="plain">${st.jobs.map(j => li(`For ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}, pays ${j.pay} silver. ${btn(`dropjob:${j.id}`, `Give up the job for ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>None.</p>'}`,
 
   board: () => {
     const jobs = G.jobsOnBoard(st);
-    return `<p>New jobs go up every game day. Your pack has ${G.carried(st)} of ${PACK_ROOM} spaces filled.</p>` + (jobs.length ? `<ul class="plain">${jobs.map(j =>
-      li(`Take a parcel to ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}. Pays ${j.pay} silver and ${j.xp} experience. ${btn(`job:${j.id}`, `Take the job to ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>No jobs left today.</p>');
+    return `<h3>Deliveries</h3><p>New jobs go up every game day. Your pack has ${G.carried(st)} of ${PACK_ROOM} spaces filled.</p>` + (jobs.length ? `<ul class="plain">${jobs.map(j =>
+      li(`Take a parcel to ${esc(PLACES[j.to].name)} in ${esc(REGIONS[PLACES[j.to].region].name)}. Pays ${j.pay} silver and ${j.xp} experience. ${btn(`job:${j.id}`, `Take the job to ${esc(PLACES[j.to].name)}`)}`)).join('')}</ul>` : '<p>No jobs left today.</p>') + wantedHTML();
   },
 
   train: () => `<p>You have ${st.practices} practice${st.practices === 1 ? '' : 's'}. You have ${moneyText(st.silver)}. A practice or a bought lesson adds 2 points to a skill.</p>` + TRAINERS[panelArg].map(id => {
@@ -614,7 +694,7 @@ const PANELS = {
   log: () => `<ul>${st.log.slice().reverse().map(m => li(`${clockText(calendar(m.t))}: ${esc(m.text)}`)).join('')}</ul>`,
 
   store: () => {
-    const buy = Object.entries(G.storeStock()).map(([group, keys]) => `<h3>Buy ${group}</h3><ul class="plain">` + keys.map(k => li(`${esc(ITEMS[k].name)}, ${G.storePrice(st, k)} silver. ${esc(ITEMS[k].desc)} ${btn(`buy:${k}`, `Buy ${ITEMS[k].name.toLowerCase()}`)}`)).join('') + '</ul>').join('');
+    const buy = Object.entries(G.storeStock(st)).map(([group, keys]) => `<h3>Buy ${group}</h3><ul class="plain">` + keys.map(k => li(`${esc(ITEMS[k].name)}, ${G.storePrice(st, k)} silver. ${esc(ITEMS[k].desc)} ${btn(`buy:${k}`, `Buy ${ITEMS[k].name.toLowerCase()}`)}`)).join('') + '</ul>').join('');
     const sellable = Object.fromEntries(Object.entries(st.pack).filter(([k]) => !ITEMS[k].noSell && G.sellPrice(st, k) > 0));
     return `<p>You have ${moneyText(st.silver)}.</p>${buy}<h3>Sell</h3>` +
       (G.allValue(st, 'fish') ? `<p>${btn('sellall:fish', `Sell all your fish for ${moneyText(G.allValue(st, 'fish'))}`)}</p>` : '') +
@@ -715,8 +795,11 @@ function act(a, el) {
     case 'why': { const e = G.exits(st).find(z => z.to === x); G.say(st, e ? e.reason : ''); sfx('error'); break; }
     case 'turnback': if (G.turnBack(st)) G.say(st, `You turn back toward ${PLACES[st.travel.to].name}.`); break;
     case 'gender': if (!st.gender && ['male', 'female'].includes(x)) { st.gender = x; G.say(st, `Your character is ${x}.`); } break;
-    case 'talk': { const lines = LINES[x] || ['"..."']; G.say(st, `${PEOPLE[x].name}: ${lines[Math.floor(Math.random() * lines.length)]}`); break; }
-    case 'hearth': G.say(st, `You sit by the hearth and listen. ${W.hearClue(st) || RUMORS[Math.floor(Math.random() * RUMORS.length)]}`); break;
+    case 'talk': {
+      const gift = x === 'brannoc' ? C.brannocGift(st) : '';
+      if (gift) { G.say(st, gift); sfx('craft'); break; }
+      const lines = LINES[x] || ['"..."']; G.say(st, `${PEOPLE[x].name}: ${lines[Math.floor(Math.random() * lines.length)]}`); break; }
+    case 'hearth': G.say(st, `You sit by the hearth and listen. ${(Math.random() < 0.5 ? W.hearClue(st) || C.hearBeast(st) : C.hearBeast(st) || W.hearClue(st)) || RUMORS[Math.floor(Math.random() * RUMORS.length)]}`); break;
     case 'svc': return openPanel(x, a);
     case 'buy': if (G.buy(st, x)) { sfx('coin'); G.say(st, `You buy ${ITEMS[x].name.toLowerCase()}.`); } break;
     case 'sell': { const n = y === 'all' ? st.pack[x] || 0 : 1, got = G.sellPrice(st, x, n); if (G.sell(st, x, n)) { sfx('coin'); G.say(st, `You sell ${n > 1 ? `${n} ` : ''}${ITEMS[x].name.toLowerCase()} for ${got} silver.`); } break; }
@@ -770,18 +853,39 @@ function act(a, el) {
     case 'unhang': { const t = H.takeTrophy(st, +x); if (t) G.say(st, `You take down the ${H.trophyName(t).toLowerCase()}.`); break; }
     case 'setsnare': { const text = H.setSnare(st); if (text) G.say(st, text); break; }
     case 'checksnare': { const text = H.checkSnare(st); if (text) G.say(st, text); break; }
+    case 'wear': if (C.wear(st, x)) G.say(st, `You put on the ${ITEMS[x].name.toLowerCase()}.`); break;
+    case 'hold': if (C.holdWeapon(st, x)) G.say(st, `You hold the ${ITEMS[x].name.toLowerCase()}.`); break;
+    case 'takeoff': { const k = C.takeOff(st, x); if (k) G.say(st, `You take off the ${ITEMS[k].name.toLowerCase()}.`); break; }
+    case 'bounty': { const b = C.takeBounty(st, rest); if (b) G.say(st, `You take the bounty on ${b.name}. Go to ${PLACES[b.place].name} and look around.`); break; }
+    case 'dropbounty': if (C.dropBounty(st, rest)) G.say(st, 'You give up the bounty.'); break;
+    case 'collect': { const n = C.collect(st); if (n) { sfx('coin'); G.say(st, `You're paid ${moneyText(n)}.`); } break; }
+    case 'lesson-fight': if (C.spar(st)) { openPanel('fight', a); $('fight-line').focus(); } return;
+    case 'raid': if (C.raid(st)) { openPanel('fight', a); $('fight-line').focus(); } return;
+    case 'outlaw': if (C.lookForOutlaw(st, rest)) { openPanel('fight', a); $('fight-line').focus(); } return;
+    case 'beast': if (C.lookForBeast(st)) { openPanel('fight', a); $('fight-line').focus(); } return;
+    case 'pale': if (H.lookForPale(st)) { openPanel('hunt', a); $('hunt-line').focus(); } return;
+    case 'spare': { if (!st.hunt) return; const before = st.hunt.phase; if (H.spare(st)) huntHappened(before); return; }
+    case 'target': if (C.aimAt(st, +x)) fightHappened('fight'); return;
+    case 'meet': case 'strike2': {
+      if (!st.fight) return;
+      const before = st.fight.phase, hp = st.health, f = st.fight;
+      const done = cmd === 'meet' ? C.approach(st, x) : C.fight(st, x, y);
+      if (!done) return;
+      if (cmd === 'strike2' && !f.said) sfx(x === 'shoot' ? (y.includes('bow') ? 'bow' : 'gun') : x === 'block' ? 'block' : x === 'quick' || x === 'heavy' ? 'steel' : 'swing');
+      if (done === 'died') return youDied();
+      if (st.health < hp) sfx('hurt');
+      return fightHappened(before);
+    }
     case 'hunt': H.openHunt(st); return openPanel('hunt', a);
     case 'tokill': if (H.backToKill(st, rest)) openPanel('hunt', 'hunt'); return;
     case 'lesson-hunt': if (H.startLesson(st)) openPanel('hunt', a); return;
-    case 'look': case 'weapon': case 'track': case 'stalk': case 'aim': case 'lower': case 'shoot': case 'blood': case 'face': case 'dress': case 'leavekill': {
+    case 'look': case 'weapon': case 'track': case 'stalk': case 'aim': case 'lower': case 'shoot': case 'blood': case 'dress': case 'leavekill': {
       if (!st.hunt) return;
-      const before = st.hunt.phase, hp = st.health;
+      const before = st.hunt.phase;
       const done = cmd === 'look' ? H.lookForTracks(st) : cmd === 'weapon' ? H.chooseWeapon(st, x) : cmd === 'track' ? H.follow(st, x) : cmd === 'stalk' ? H.stalk(st, x) :
-        cmd === 'aim' ? H.aim(st) : cmd === 'lower' ? H.lower(st) : cmd === 'shoot' ? H.shoot(st, x) : cmd === 'blood' ? H.trailBlood(st, x) : cmd === 'face' ? H.face(st, x) :
+        cmd === 'aim' ? H.aim(st) : cmd === 'lower' ? H.lower(st) : cmd === 'shoot' ? H.shoot(st, x) : cmd === 'blood' ? H.trailBlood(st, x) :
         cmd === 'dress' ? H.dress(st, x) : H.leaveKill(st);
       if (!done) return;
-      if (done === 'died') return youDied();
-      if (st.health < hp) sfx('hurt');
       if (cmd === 'track' || cmd === 'blood' || (cmd === 'stalk' && x === 'walk')) sfx('step');
       else if (cmd === 'stalk' && x !== 'wait') sfx('creep');
       if (st.hunt.phase === 'idle' && ['stalk', 'shoot'].includes(cmd)) sfx('brush');
@@ -844,6 +948,8 @@ setInterval(() => {
   if (!st) return;
   const ev = G.tick(st);
   if (ev.includes('died')) return youDied();
+  if (ev.includes('ambush')) { sfx('warn'); openPanel('fight', null); G.say(st, st.fight.text, { silent: true }); $('fight-line').focus(); return; }
+  if (ev.includes('met')) { fightHappened('search'); return; }
   if (ev.includes('arrived')) {
     sfx('arrive');
     G.say(st, `You arrive at ${PLACES[st.location].name}.`, { silent: true });

@@ -25,7 +25,7 @@ export const STEPS = [
     text: "\"Rest a while in your tent. And look over your settings, so the world reads and sounds the way you like it.\" Settings is under Menus." },
   { next: 'Continue',
     text: "\"One more thing. If you want to learn more about hunting, go and see Jory Vance at the trading post in Pinehollow. He'll lend you a bow and take you out for a basic lesson. I can't draw one myself anymore.\" He glances at his empty sleeve. " +
-      "\"Pinehollow's north, in the Thornwood. The coach from Hearthford Stables goes straight there for 4 silver. Or walk it: take the Old Mill Road, cross the toll bridge, and keep to the road north. And if fishing suits you better, I teach that myself, down at my docks.\"" },
+      "\"Pinehollow's north, in the Thornwood. The coach from Hearthford Stables goes straight there for 4 silver. Or walk it: take the Old Mill Road, cross the toll bridge, and keep to the road north. And if fishing suits you better, I teach that myself, down at my docks. Want to know which end of a sword to hold? Ask Garrick Moss at the Antler and Oar. He used to guard caravans, and he'll spar with you.\"" },
   { next: 'Finish',
     text: "\"That's all I've got for you. When you're done for the day, come home before you leave the world. You'll start the next day better rested. " +
       "The Reach is yours now. If you want my advice, walk up to Shepherd's Rise and take a look at the land. And stay clear of Bear Hollow.\" He turns and walks back toward his docks." },
@@ -39,7 +39,7 @@ export const LINES = {
   brannoc: ["\"Keep your powder dry and your boots drier.\"", "\"Storms come fast on the water. Watch the sky.\"", "\"Bear Hollow? No. We're not talking about Bear Hollow.\"", "\"Shepherd's Rise has the best view in Greenvale. Go and see it.\"", "\"Want to learn to hunt? Jory Vance, at the trading post in Pinehollow. The coach goes straight there.\""],
   hester: ["\"Canvas, rope, poles. Everything a settler needs, and fair prices.\"", "\"Pay up front. I don't run a tab for newcomers.\""],
   elias: ["\"Every claim in Greenvale goes through this ledger.\"", "\"Plots in other towns go through their own land agents.\""],
-  garrick: ["\"Pull up a stool. The hearth's warm and the cider's cold.\"", "\"You hear all sorts by this fire.\""],
+  garrick: ["\"Pull up a stool. The hearth's warm and the cider's cold.\"", "\"You hear all sorts by this fire.\"", "\"Watch their shoulders, not their blade. The shoulders can't lie.\""],
   wynn: ["\"A good horse'll carry you four times as fast as walking, and leave the coach behind.\"", "\"One silver a day keeps a horse fed and stabled.\""],
   sela: ["\"A canoe for the river and lakes. A sloop if you mean to brave the coast.\""],
   tilda: ["\"Millbrook's quiet, and we like it that way.\""],

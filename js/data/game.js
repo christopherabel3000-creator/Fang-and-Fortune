@@ -43,6 +43,7 @@ export const HIDDEN = ['tw_hunters_blind'];
 
 // range: yards it shoots well to. aim: how true it shoots. power: how often a chest shot kills cleanly.
 export const WEAPONS = {
+  brannocs_bow: { name: 'Brannoc\'s bow', ammo: 'arrow', range: 75, aim: 1, power: 0.85 },
   rifle:       { name: 'rifle', ammo: 'shot', range: 150, aim: 1, power: 0.85 },
   longbow:     { name: 'longbow', ammo: 'arrow', range: 60, aim: 0.97, power: 0.72 },
   musket:      { name: 'musket', ammo: 'shot', range: 80, aim: 0.85, power: 0.78 },

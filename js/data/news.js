@@ -27,4 +27,12 @@ export const NEWS = [
   { id: 5, date: 'December 18, 2026', title: 'Update notes', points: [
     'After each update, you\'ll see what has been added since you last played. You can read it again from the title screen.',
   ] },
+  { id: 6, date: 'December 18, 2026', title: 'Combat', points: [
+    'Fight bandits, outlaws and dangerous animals. Read what your enemy is about to do, then choose your answer. There\'s no timer.',
+    'Buy new weapons, armor, shields, bandages and tonics. Ironpass and Blackwater sell the finest arms.',
+    'Bandits may stop you on wild roads from level 3. Greenvale, coaches and passenger boats stay safe.',
+    'Take bounties from notice boards, and clear bandit camps.',
+    'Listen at inns and taverns for word of legendary beasts.',
+    'New to it? Garrick Moss gives a free sparring lesson at the Antler and Oar in Hearthford.',
+  ] },
 ];

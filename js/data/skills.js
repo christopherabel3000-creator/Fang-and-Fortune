@@ -1,7 +1,7 @@
 // Skills, trainers, levels and practices.
 
 // "from" is the milestone in which a skill starts to work. Skills can't be trained before then.
-export const BUILT = 4;
+export const BUILT = 5;
 export const SKILLS = {
   haggling:       { name: 'Haggling', from: 2, desc: 'Better prices when you buy and sell.' },
   navigation:     { name: 'Navigation', from: 2, desc: 'Faster walking outside town.' },
@@ -16,8 +16,8 @@ export const SKILLS = {
   field_dressing: { name: 'Field dressing', from: 4, desc: 'Better hides and meat from your kills.' },
   archery:        { name: 'Archery', from: 4, desc: 'Shoot truer with bows.' },
   firearms:       { name: 'Firearms', from: 4, desc: 'Shoot truer with muskets and rifles.' },
-  melee:          { name: 'Melee', from: 5 },
-  defense:        { name: 'Defense', from: 5 },
+  melee:          { name: 'Melee', from: 5, desc: 'Hit harder with hand weapons.' },
+  defense:        { name: 'Defense', from: 5, desc: 'Block and dodge better.' },
   foraging:       { name: 'Foraging', from: 6 },
   persuasion:     { name: 'Persuasion', from: 8 },
 };
@@ -28,17 +28,18 @@ export const ARRIVES = { 3: 'fishing', 4: 'hunting', 5: 'combat', 6: 'crafting',
 // Who teaches what.
 export const TRAINERS = {
   brannoc: ['angling', 'weather_sense'],
+  garrick: ['melee', 'defense'],
   hester:  ['haggling'],
   wynn:    ['archery', 'tracking'],
   tilda:   ['haggling', 'first_aid'],
   jory:    ['tracking', 'field_dressing', 'campcraft', 'navigation'],
   mags:    ['angling', 'netting'],
   corin:   ['netting'],
-  hilde:   ['firearms', 'first_aid', 'navigation'],
+  hilde:   ['defense', 'firearms', 'first_aid', 'navigation'],
   ulla:    ['stalking', 'field_dressing', 'ice_fishing', 'campcraft'],
   odessa:  ['weather_sense', 'navigation'],
-  dunstan: ['netting', 'angling'],
-  silk:    ['firearms', 'stalking', 'haggling', 'first_aid'],
+  dunstan: ['melee', 'netting', 'angling'],
+  silk:    ['melee', 'defense', 'firearms', 'stalking', 'haggling', 'first_aid'],
 };
 
 export const MAX_LEVEL = 100;

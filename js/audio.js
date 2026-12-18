@@ -223,6 +223,9 @@ export function sfx(name) {
     case 'gun': burst(0, 0.12, 900, 1); burst(0.01, 0.5, 250, 0.9); burst(0.3, 1, 180, 0.35); break;
     case 'click': burst(0, 0.03, 3500, 0.3); burst(0.08, 0.2, 5000, 0.08); break;
     case 'hurt': burst(0, 0.15, 220, 0.8); tone(90, 0, 0.25, 0.4, 'triangle'); break;
+    case 'steel': tone(2100, 0, 0.25, 0.12, 'triangle'); tone(3150, 0.01, 0.18, 0.07, 'triangle'); burst(0, 0.06, 4000, 0.3); break;
+    case 'block': burst(0, 0.1, 420, 0.7); tone(170, 0, 0.12, 0.3, 'triangle'); break;
+    case 'swing': burst(0, 0.18, 1200, 0.18); break;
     case 'error': tone(200, 0, 0.18, 0.12, 'square'); break;
   }
 }

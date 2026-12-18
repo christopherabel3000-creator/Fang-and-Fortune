@@ -1,13 +1,14 @@
 // Game state and rules. Every change goes through an action function here, so later the same
 // actions can be sent to a shared world.
 import { PLACES, ROUTES, TOWNS, COACH_ROUTES, PASSAGE_ROUTES } from './data/world.js';
-import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKUP, HIDE_BONUS, SELL_RATE, RECIPES, VEHICLES,
+import { ITEMS, BACKGROUNDS, START_SILVER, START_ITEMS, STORE_STOCK, STORE_MARKUP, HIDE_BONUS, FINE_ARMS, FINE_ARMS_TOWNS, SELL_RATE, RECIPES, VEHICLES,
   STABLE_FEE_PER_DAY, MOVE_HOME_FEE, DEPARTURE_EVERY, HORSE_SPEED, CARRIAGE_SPEED } from './data/items.js';
 import { now, gameMinutes, gameMinToMs, EPOCH, DAY_MIN } from './time.js';
 import { weatherAt, SLOWING, NO_SAILING } from './weather.js';
 import { boardJobs, distances, nearest } from './jobs.js';
 import { fishTick } from './fishing.js';
 import { huntTick } from './hunting.js';
+import { fightTick, planAmbush } from './combat.js';
 import { TROPHY_SPACE } from './data/game.js';
 import { SKILLS, TRAINERS, BUILT, MAX_LEVEL, MAX_SKILL, START_PRACTICES, POINTS_PER_PRACTICE, HEAD_START, xpToNext, PRACTICES_PER_LEVEL, LESSON_PRICE,
   maxHealth, XP_TOWN_PLACE, XP_WILD_PLACE, XP_SKILL_USE, RESTED_BONUS, RESTED_MS, STORM_HARM, DEATH_XP_SHARE, DEATH_SAFE_BELOW,
@@ -58,8 +59,11 @@ function newProgress(headStart) {
 const newFishing = () => ({ bait: {}, nets: [], stock: {}, journal: {}, legends: {}, clues: [], fishing: null, lesson: false });
 // Ammunition, snares, the hunting journal, trophies, kills on the ground, and how much game is left in each place.
 const newHunting = () => ({ ammo: {}, snares: [], wild: {}, hunted: {}, trophies: [], kills: [], hunt: null, weapon: null, saddleBag: {} });
+// What you wear and hold, fights, cleared camps, bounties and legendary beasts.
+const newCombat = () => ({ gear: { armor: null, shield: null, hand: null }, fight: null, lastAmbush: 0, campSlots: {}, bounties: [], bountiesTaken: [], caught: [], beasts: {}, beastClues: [] });
+const wearJerkin = (s) => { if (s.pack.leather_jerkin && !s.gear.armor) { addItem(s.pack, 'leather_jerkin', -1); s.gear.armor = 'leather_jerkin'; } };
 
-// Brings characters saved before Milestones 2, 3 and 4 up to date.
+// Brings characters saved before later milestones up to date.
 function upgrade(s) {
   if (s.version < 2) {
     Object.assign(s, newProgress(s.headStart || []), { version: 2 });
@@ -73,6 +77,11 @@ function upgrade(s) {
     }
   }
   if (s.version < 4) Object.assign(s, newHunting(), { version: 4 });
+  if (s.version < 5) {
+    Object.assign(s, newCombat(), { version: 5 });
+    wearJerkin(s);
+    if (s.hunt && s.hunt.phase === 'charge') s.hunt = null;
+  }
   return s;
 }
 const placeXp = (id) => PLACES[id].town ? XP_TOWN_PLACE : XP_WILD_PLACE;
@@ -84,8 +93,8 @@ export function newCharacter(slot, name, gender, bgId, skipTutorial) {
     if (ITEMS[k].bait) addItem(fishing.bait, ITEMS[k].bait[0], ITEMS[k].bait[1] * v);
     else addItem(pack, k, v);
   }
-  return {
-    version: 4, ...newProgress(bg.skills), ...fishing, ...newHunting(), slot, name, gender, background: bg.id, headStart: bg.skills,
+  const s = {
+    version: 5, ...newProgress(bg.skills), ...fishing, ...newHunting(), ...newCombat(), slot, name, gender, background: bg.id, headStart: bg.skills,
     silver: START_SILVER + bg.silver, pack,
     location: 'hf_docks', visited: ['hf_docks'],
     home: { plot: null, tent: false, lockbox: false, storage: {}, silver: 0 },
@@ -96,6 +105,8 @@ export function newCharacter(slot, name, gender, bgId, skipTutorial) {
     log: [],
     created: now(), lastSeen: now(), weatherSeen: {},
   };
+  wearJerkin(s);
+  return s;
 }
 
 // ───────── Messages ─────────
@@ -186,6 +197,7 @@ export function startTravel(st, to) {
   st.camp = null;
   const t = now();
   st.travel = { kind: e.mode, from: st.location, to, start: t, end: t + gameMinToMs(e.eff), minutes: e.eff, boat: e.boat || null, own: true, street: e.kind === 'street' };
+  planAmbush(st);
   return true;
 }
 
@@ -203,6 +215,8 @@ export function turnBack(st) {
 export function tick(st) {
   const ev = [];
   const t = now();
+  const met = fightTick(st, t);
+  if (met) ev.push(met === 'ambush' ? 'ambush' : 'met');
   if (st.waiting && t >= st.waiting.departs) {
     const w = st.waiting;
     const region = regionOf(st.location);
@@ -219,7 +233,7 @@ export function tick(st) {
       ev.push('departed');
     }
   }
-  if (st.travel) {
+  if (st.travel && !st.fight) {
     const tr = st.travel;
     if (!tr.halfway && t >= tr.start + (tr.end - tr.start) / 2 && tr.end - tr.start > 20000) {
       tr.halfway = true;
@@ -353,7 +367,7 @@ const cheaper = (st) => 1 - 0.2 * skill(st, 'haggling') / 100;
 export const vehiclePrice = (st, k) => Math.ceil(VEHICLES[k].price * cheaper(st));
 const payRate = (st, item) => ITEMS[item].price * SELL_RATE * (1 + 0.2 * skill(st, 'haggling') / 100) * (ITEMS[item].hide ? HIDE_BONUS[place(st.location).town] || 1 : 1);
 export const sellPrice = (st, item, n = 1) => Math.floor(payRate(st, item) * n + 1e-9);
-export const storeStock = () => STORE_STOCK;
+export const storeStock = (st) => FINE_ARMS_TOWNS.includes(place(st.location).town) ? { ...STORE_STOCK, 'fine weapons and armor': FINE_ARMS } : STORE_STOCK;
 
 export function buy(st, item) {
   const p = storePrice(st, item);
@@ -564,6 +578,7 @@ export function sheltered(st) {
 }
 function weatherHarm(st, dt) {
   const w = weatherAt(regionOf(st.travel ? st.travel.to : st.location));
+  if (st.fight && st.fight.phase !== 'search') return false;   // fights have no timer, so the weather waits too
   if (!STORM_HARM[w] || sheltered(st)) { st.harmTold = 0; return false; }
   const before = st.health / healthMax(st);
   st.health = Math.max(0, st.health - STORM_HARM[w] * dt / gameMinToMs(60));
@@ -613,7 +628,7 @@ export function die(st, cause) {
   if (dropped) {
     st.packs.push({ place: where, items, bait: st.bait, ammo: st.ammo, trophies, silver: st.silver, jobs: st.jobs, expires: t + (lawless ? PACK_LASTS_LAWLESS_MS : PACK_LASTS_MS) });
   }
-  st.pack = kept; st.silver = 0; st.jobs = []; st.bait = {}; st.ammo = {}; st.trophies = st.trophies.filter(x => x.home); st.fishing = null; st.hunt = null;
+  st.pack = kept; st.silver = 0; st.jobs = []; st.bait = {}; st.ammo = {}; st.trophies = st.trophies.filter(x => x.home); st.fishing = null; st.hunt = null; st.fight = null;
 
   // Horse, carriage and boat find their own way back.
   const stables = Object.values(TOWNS).map(x => x.stable);
